@@ -1,0 +1,41 @@
+{
+  "name": "books-by-paker",
+  "version": "0.1.0",
+  "description": "Books by Paker — opens every e-book",
+  "main": "main.js",
+  "author": "jkusa87-art",
+  "license": "GPL-3.0",
+  "scripts": {
+    "start": "electron .",
+    "sync": "node sync.js",
+    "dist": "node sync.js && electron-builder --linux AppImage",
+    "dist:win": "node sync.js && electron-builder --win dir"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "io.github.jkusa87art.books",
+    "productName": "Books by Paker",
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**/*",
+      "build/icon.png",
+      "icon.png"
+    ],
+    "win": {
+      "target": "dir",
+      "icon": "build/icon.ico"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "icon": "icon.png",
+      "category": "Office",
+      "artifactName": "Books-Linux.${ext}"
+    }
+  }
+}

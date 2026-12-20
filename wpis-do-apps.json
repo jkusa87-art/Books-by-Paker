@@ -1,0 +1,53 @@
+{
+  "id": "books",
+  "name": "Książki by Paker",
+  "nameEn": "Books by Paker",
+  "repo": "jkusa87-art/Books-by-Paker",
+  "asset": "Books-Windows.exe",
+  "silentArgs": "/S",
+  "uninstallKey": "PakerBooks",
+  "exe": "Books by Paker.exe",
+  "icon": "https://jkusa87-art.github.io/img/books.png",
+  "page": "https://jkusa87-art.github.io/Books-by-Paker/",
+  "web": "https://jkusa87-art.github.io/Books-by-Paker/",
+  "android": {
+    "package": "io.github.jkusa87art.books",
+    "asset": "Books-Android.apk"
+  },
+  "about": {
+    "pl": "Czytnik e-booków: EPUB, FB2, komiksy CBZ i pliki tekstowe, z biblioteką, spisem treści, zakładkami, zapamiętywaniem miejsca, wyborem czcionki i motywu. Działa też na Androidzie i w przeglądarce.",
+    "en": "E-book reader: EPUB, FB2, CBZ comics and text files, with a library, table of contents, bookmarks, remembered position, and font and theme choice. Also on Android and in the browser.",
+    "de": "E-Book-Reader: EPUB, FB2, CBZ-Comics und Textdateien, mit Bibliothek, Inhaltsverzeichnis, Lesezeichen, gemerkter Position sowie Schrift- und Designwahl. Auch für Android und im Browser.",
+    "fr": "Lecteur d’e-books : EPUB, FB2, bandes dessinées CBZ et fichiers texte, avec bibliothèque, table des matières, signets, position mémorisée, choix de la police et du thème. Aussi sur Android et dans le navigateur.",
+    "es": "Lector de libros electrónicos: EPUB, FB2, cómics CBZ y archivos de texto, con biblioteca, índice, marcadores, posición recordada y elección de fuente y tema. También en Android y en el navegador.",
+    "it": "Lettore di e-book: EPUB, FB2, fumetti CBZ e file di testo, con libreria, indice, segnalibri, posizione ricordata e scelta di carattere e tema. Anche su Android e nel browser.",
+    "pt": "Leitor de e-books: EPUB, FB2, quadrinhos CBZ e arquivos de texto, com biblioteca, sumário, marcadores, posição lembrada e escolha de fonte e tema. Também no Android e no navegador.",
+    "nl": "E-boekenlezer: EPUB, FB2, CBZ-strips en tekstbestanden, met bibliotheek, inhoudsopgave, bladwijzers, onthouden positie en keuze van lettertype en thema. Ook op Android en in de browser.",
+    "cs": "Čtečka e-knih: EPUB, FB2, komiksy CBZ a textové soubory, s knihovnou, obsahem, záložkami, zapamatovanou pozicí a volbou písma a motivu. Také pro Android a v prohlížeči.",
+    "sk": "Čítačka e-kníh: EPUB, FB2, komiksy CBZ a textové súbory, s knižnicou, obsahom, záložkami, zapamätanou pozíciou a voľbou písma a motívu. Aj pre Android a v prehliadači.",
+    "uk": "Читалка е-книг: EPUB, FB2, комікси CBZ і текстові файли, з бібліотекою, змістом, закладками, запам’ятовуванням місця та вибором шрифту й теми. Також на Android і в браузері.",
+    "ru": "Читалка электронных книг: EPUB, FB2, комиксы CBZ и текстовые файлы, с библиотекой, оглавлением, закладками, запоминанием места и выбором шрифта и темы. Также на Android и в браузере.",
+    "tr": "E-kitap okuyucu: EPUB, FB2, CBZ çizgi romanlar ve metin dosyaları; kitaplık, içindekiler, yer imleri, hatırlanan konum, yazı tipi ve tema seçimi ile. Android’de ve tarayıcıda da.",
+    "zh": "电子书阅读器：支持 EPUB、FB2、CBZ 漫画和文本文件，带书库、目录、书签、记忆阅读位置以及字体和主题选择。也支持 Android 和浏览器。"
+  },
+  "platforms": {
+    "pl": "Windows · Android · Linux · przeglądarka",
+    "en": "Windows · Android · Linux · web",
+    "de": "Windows · Android · Linux · Web",
+    "fr": "Windows · Android · Linux · web",
+    "es": "Windows · Android · Linux · web",
+    "it": "Windows · Android · Linux · web",
+    "pt": "Windows · Android · Linux · web",
+    "nl": "Windows · Android · Linux · web",
+    "cs": "Windows · Android · Linux · prohlížeč",
+    "sk": "Windows · Android · Linux · prehliadač",
+    "uk": "Windows · Android · Linux · браузер",
+    "ru": "Windows · Android · Linux · браузер",
+    "tr": "Windows · Android · Linux · tarayıcı",
+    "zh": "Windows · Android · Linux · 网页版"
+  },
+  "downloads": {
+    "linux": "Books-Linux.AppImage"
+  },
+  "category": "biuro"
+}
