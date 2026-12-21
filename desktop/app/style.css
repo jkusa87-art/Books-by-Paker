@@ -176,3 +176,8 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 html.paker-bar #pgLib>header,html.paker-bar .rbar{padding-right:calc(var(--paker-bar-w,88px) + 20px)}
 #pgRead{height:calc(100vh - var(--paker-ad-h,0px));height:calc(100dvh - var(--paker-ad-h,0px))}
 @media(max-width:560px){html.paker-bar #pgRead{height:calc(100dvh - var(--paker-ad-h,0px) - 52px)}}
+
+/* PakerSoft: kontrast i czytelność sterowania */
+:root[data-theme="light"] { --acc:#1556a5; --mut:#475569; }
+:root[data-theme="light"] .btn.pri, :root[data-theme="light"] .vtab.on,
+:root[data-theme="light"] .seg button.on, :root[data-theme="light"] .chip.on { color:#fff; }
