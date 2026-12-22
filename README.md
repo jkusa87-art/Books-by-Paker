@@ -1,5 +1,7 @@
 # Książki by Paker / Books by Paker — otworzy każdą e-książkę
 
+[English](README.en.md)
+
 Czytnik książek z rodziny Paker.
 
 | Format | Obsługa |

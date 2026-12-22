@@ -1,0 +1,7 @@
+# Prywatność / Privacy — Książki by Paker / Books by Paker
+
+**PL.** Bez konta, reklam śledzących i statystyk. Książki są kopiowane do biblioteki w pamięci programu; miejsce czytania i zakładki też zostają na urządzeniu. Skrypty i obrazy z internetu zapisane w książce są pomijane, a odnośnik zewnętrzny otwiera się dopiero po potwierdzeniu. Pasek u dołu pobiera listę i ikony innych programów Paker ze strony pakersoft.com (bez ciasteczek; serwer widzi adres IP, jak przy każdym wejściu na stronę). Wersja na Androida nie ma uprawnienia do internetu i pokazuje listę wbudowaną. Przycisk „Prześlij uwagi” otwiera formularz na pakersoft.com i przekazuje mu nazwę programu, wersję, system i język; wiadomość wysyłasz sam.
+
+**EN.** No account, tracking ads or analytics. Books are copied to a library in the program’s storage; reading position and bookmarks stay on the device too. Scripts and internet pictures inside a book are ignored, and an external link opens only after you confirm. The bottom bar loads the list and icons of other Paker programs from pakersoft.com (no cookies; the server sees your IP address, as with any website visit). The Android version has no internet permission and shows a built-in list. The “Send feedback” button opens a form on pakersoft.com and passes it the program name, version, system and language; you send the message yourself.
+
+Kontakt / Contact: pakersoft@gmail.com
