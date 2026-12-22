@@ -175,7 +175,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 /* miejsce na wspólne elementy rodziny Paker (przełącznik motywu/języka u góry, baner u dołu) */
 html.paker-bar #pgLib>header,html.paker-bar .rbar{padding-right:calc(var(--paker-bar-w,88px) + 20px)}
 #pgRead{height:calc(100vh - var(--paker-ad-h,0px));height:calc(100dvh - var(--paker-ad-h,0px))}
-@media(max-width:560px){html.paker-bar #pgRead{height:calc(100dvh - var(--paker-ad-h,0px) - 52px)}}
+@media(max-width:560px){html.paker-bar.paker-bar:root body{padding-top:0!important}html.paker-bar #paker-bar{top:14px!important}#pgLib>header{position:sticky;top:0;z-index:1500}html.paker-bar #pgRead{height:calc(100dvh - var(--paker-ad-h,0px))}}
 
 /* PakerSoft: kontrast i czytelność sterowania */
 :root[data-theme="light"] { --acc:#1556a5; --mut:#475569; }
