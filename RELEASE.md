@@ -1,4 +1,9 @@
-## books 0.2.0
+## books 0.2.1
+
+- Nowość: **mały instalator** `Books-Online.exe` (ok. 0,3 MB). Sam pobiera najnowszą wersję, sprawdza sumę kontrolną i uruchamia instalację. Pełny instalator `Books-Windows.exe` działa jak dotąd, także bez internetu.
+- New: a **small installer** `Books-Online.exe` (about 0.3 MB). It downloads the latest version, verifies its checksum and starts the installation. The full installer `Books-Windows.exe` still works offline.
+
+**Od 0.2.0 / Since 0.2.0:**
 
 - **PDF** otwiera się teraz bezpośrednio w Książkach: spis treści, powiększanie, ciemny motyw i zapamiętana strona.
 - **Audiobooki** MP3, M4B i inne: rozdziały, prędkość 0,75–2×, −15/+30 s, wyłącznik czasowy, zakładki i zapamiętane miejsce. Na Androidzie grają też przy wygaszonym ekranie.

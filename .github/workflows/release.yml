@@ -148,8 +148,32 @@ jobs:
         with: { name: android, path: Books-Android.apk, if-no-files-found: error }
       - if: always()
         run: rm -f "$RUNNER_TEMP/paker.keystore"
+  online: # mały instalator: pobiera najnowsze wydanie i sprawdza sumę kontrolną
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y g++-mingw-w64-x86-64-posix
+      - run: desktop/installer/online/buduj.sh desktop/installer/online/program.h desktop/installer/icon.ico "${{ needs.version.outputs.version }}" Books-Online.exe
+      - uses: actions/upload-artifact@v4
+        with: { name: online, path: Books-Online.exe, if-no-files-found: error }
+  online-test:
+    needs: online
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: online, path: . }
+      - name: Pobranie, suma kontrolna i cicha instalacja opublikowanego wydania
+        shell: pwsh
+        run: |
+          $p = Start-Process .\Books-Online.exe -ArgumentList '/sprawdz' -Wait -PassThru; if ($p.ExitCode) { throw "sprawdzenie: $($p.ExitCode)" }
+          if (Get-ChildItem $env:TEMP -Filter 'Paker-*' -Directory) { throw 'zostały pliki tymczasowe' }
+          $p = Start-Process .\Books-Online.exe -ArgumentList '/S' -Wait -PassThru; if ($p.ExitCode) { throw "instalacja: $($p.ExitCode)" }
+          $k = Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.DisplayName -like '*Books by Paker*' -or $_.DisplayName -like '*Książki by Paker*' }
+          if (-not $k) { throw 'program nie jest zainstalowany' }; Write-Host $k.DisplayName $k.DisplayVersion
+          $p = Start-Process .\Books-Online.exe -PassThru; Start-Sleep 3; $p.Refresh(); if (-not $p.HasExited) { Write-Host "okno: $($p.MainWindowTitle)"; $p | Stop-Process -Force } else { throw 'okno się nie pokazało' }
   publish:
-    needs: [version, desktop-linux, desktop-windows, android]
+    needs: [version, desktop-linux, desktop-windows, android, online-test]
     if: needs.version.outputs.release == 'true' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
@@ -160,6 +184,8 @@ jobs:
         with: { name: windows, path: dist }
       - uses: actions/download-artifact@v4
         with: { name: linux, path: dist }
+      - uses: actions/download-artifact@v4
+        with: { name: online, path: dist }
       - uses: actions/download-artifact@v4
         continue-on-error: true
         with: { name: android, path: dist }
@@ -180,6 +206,6 @@ jobs:
           existing=$(git ls-remote origin "refs/tags/$tag^{}" | cut -f1)
           if [[ -z "$existing" ]]; then existing=$(git ls-remote origin "refs/tags/$tag" | cut -f1); fi
           [[ -z "$existing" || "$existing" == "$GITHUB_SHA" ]]
-          (cd dist && files=(Books-Windows.exe Books-Setup-"$VERSION".exe Books-Linux.AppImage) && { [[ ! -f Books-Android.apk ]] || files+=(Books-Android.apk); } && sha256sum "${files[@]}" > SHA256SUMS.txt)
+          (cd dist && files=(Books-Windows.exe Books-Online.exe Books-Setup-"$VERSION".exe Books-Linux.AppImage) && { [[ ! -f Books-Android.apk ]] || files+=(Books-Android.apk); } && sha256sum "${files[@]}" > SHA256SUMS.txt)
           gh release create "$tag" --target "$GITHUB_SHA" --draft --title "Books by Paker $tag" --notes-file RELEASE.md dist/*
           gh release edit "$tag" --draft=false --latest
