@@ -5,4 +5,5 @@
     <string name="saved">Zapisano w Pobranych, w folderze „Books by Paker”</string>
     <string name="share_failed">Nie udało się udostępnić</string>
     <string name="no_app">Brak aplikacji, która otworzy ten adres</string>
+    <string name="pause">Pauza</string>
 </resources>

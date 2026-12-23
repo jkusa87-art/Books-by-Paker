@@ -1,8 +1,13 @@
-const { app, BrowserWindow, ipcMain, Menu, shell, dialog, session } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, shell, dialog, session, protocol, WebContentsView } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 const { pathToFileURL } = require('url');
+const { Readable } = require('stream');
+const createFolder = require('./folder.js');
+const createServices = require('./serwisy.js');
+const M = require(path.join(__dirname, 'app', 'media.js'));
+protocol.registerSchemesAsPrivileged([{ scheme: 'ksiazka', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
 
 const APP_URL = pathToFileURL(path.join(__dirname, 'app', 'index.html')).href;
 let win = null;
@@ -82,7 +87,30 @@ else {
     return { name: path.basename(p) };
   });
 
+  /* folder z książkami */
+  let folder = null, services = null;
+  const getFolder = () => folder || (folder = createFolder({ fs, path, crypto, stateFile: path.join(app.getPath('userData'), 'folder.json'), accept: (n) => M.isBook(n) || M.isAudio(n) }));
+  ipcMain.handle('libPick', async (e) => { if (!trusted(e)) return null; const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'], defaultPath: getFolder().root || app.getPath('documents') }); return r.canceled || !r.filePaths[0] ? null : getFolder().set(r.filePaths[0]); });
+  ipcMain.handle('libScan', (e) => (trusted(e) ? getFolder().scan() : null));
+  ipcMain.handle('libSave', (e, id, x) => (trusted(e) ? getFolder().save(id, x) : false));
+  ipcMain.handle('libOff', (e) => (trusted(e) ? getFolder().off() : false));
+  /* strony z książkami wewnątrz programu; pobrany plik trafia do biblioteki */
+  const inbox = () => path.join(app.getPath('temp'), 'paker-ksiazki');
+  const getServices = () => services || (services = createServices({ win, WebContentsView, session, shell, fs, path, getDir: inbox,
+    core: { parseUrl: (u) => { try { const x = new URL(u); return ['http:', 'https:'].includes(x.protocol) && x.hostname ? x : null; } catch (err) { return null; } }, safeName: (n, d) => (String(n || '').replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').replace(/^[. ]+|[. ]+$/g, '').slice(-140) || d), uniqueName: (n, taken) => { if (!taken(n)) return n; const m = /^(.*?)(\.[^.]*)?$/.exec(n); let i = 1; while (taken(m[1] + ' (' + i + ')' + (m[2] || ''))) i++; return m[1] + ' (' + i + ')' + (m[2] || ''); } },
+    onDone: async (d) => {
+      try {
+        const st = await fs.promises.stat(d.path);
+        if ((M.isBook(d.name) || M.isAudio(d.name)) && st.size <= 300 * 1048576 && win && !win.isDestroyed()) { win.webContents.send('svcBook', { name: d.name, data: (await fs.promises.readFile(d.path)).toString('base64') }); await fs.promises.rm(d.path, { force: true }); }
+        else { const to = path.join(app.getPath('downloads'), d.name); await fs.promises.copyFile(d.path, to, fs.constants.COPYFILE_EXCL).catch(() => {}); shell.showItemInFolder(to); } // np. ZIP z nagraniami: zostaje w Pobranych
+      } catch (err) { /* plik już zabrany */ }
+    }, onState: (s) => { if (win && !win.isDestroyed()) win.webContents.send('svcState', s); } }));
+  ipcMain.handle('svcOpen', (e, u) => (trusted(e) && typeof u === 'string' ? getServices().open(u) : false));
+  ipcMain.on('svcPlace', (e, b) => { if (trusted(e) && services) services.place(b); });
+  ipcMain.handle('svcNav', (e, a) => (trusted(e) && services ? services.nav(a) : false));
+
   app.whenReady().then(() => {
+    protocol.handle('ksiazka', (rq) => { const o = getFolder().open(new URL(rq.url).pathname.slice(1), rq.headers.get('range')); return o ? new Response(o.stream ? Readable.toWeb(o.stream) : null, { status: o.status, headers: o.headers }) : new Response('', { status: 404 }); });
     session.defaultSession.setPermissionRequestHandler((wc, permission, cb, details) => { cb(false) });
     session.defaultSession.setPermissionCheckHandler((wc, permission, origin, details) => { return false; });
     createWindow();

@@ -5,4 +5,5 @@
     <string name="saved">Сохранено в Загрузках, папка «Books by Paker»</string>
     <string name="share_failed">Не удалось поделиться</string>
     <string name="no_app">Нет приложения, открывающего этот адрес</string>
+    <string name="pause">Пауза</string>
 </resources>

@@ -5,4 +5,5 @@
     <string name="saved">Opgeslagen in Downloads, in de map ‘Books by Paker’</string>
     <string name="share_failed">Delen mislukt</string>
     <string name="no_app">Geen app kan dit adres openen</string>
+    <string name="pause">Pauze</string>
 </resources>

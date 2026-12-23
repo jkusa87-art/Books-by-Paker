@@ -120,6 +120,36 @@ const PNG = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10]);
   await assert.rejects(C.openBook(u8('x'), 'x.mobi'), /mobi/);
   const mobi = new Uint8Array(100); mobi.set(enc.encode('BOOKMOBI'), 60); await assert.rejects(C.openBook(mobi, 'x.bin'), /mobi/);
 
+  /* ---- audiobooki: znaczniki i grupowanie ---- */
+  {
+    const M = require('../shared/media.js'), fs = require('fs'), os = require('os'), path = require('path');
+    const size4 = (n) => [(n >> 24) & 255, (n >> 16) & 255, (n >> 8) & 255, n & 255];
+    const frame = (id, text) => { const b = Buffer.concat([Buffer.from([3]), Buffer.from(text, 'utf8')]); return Buffer.concat([Buffer.from(id), Buffer.from(size4(b.length)), Buffer.from([0, 0]), b]); };
+    const fr = Buffer.concat([frame('TIT2', 'Rozdział 1'), frame('TALB', 'Opowieść zimowa'), frame('TPE1', 'Jan Żółkiewski')]), n = fr.length;
+    const mp3 = Buffer.concat([Buffer.from('ID3'), Buffer.from([3, 0, 0, (n >> 21) & 127, (n >> 14) & 127, (n >> 7) & 127, n & 127]), fr, Buffer.alloc(64)]);
+    const m = await M.audioMeta(async (o, k) => new Uint8Array(mp3.subarray(o, o + k)), mp3.length);
+    assert.deepStrictEqual([m.title, m.album, m.artist], ['Rozdział 1', 'Opowieść zimowa', 'Jan Żółkiewski']);
+    const junk = await M.audioMeta(async (o, k) => new Uint8Array(k), 5000); assert.strictEqual(junk.title, '');
+    assert(M.isAudio('a.M4B') && M.isBook('a.pdf') && !M.isBook('a.mp3') && !M.isAudio('a.exe'));
+    assert.strictEqual(M.fmtTime(3725), '1:02:05');
+
+    /* folder z książkami: grupowanie, zapis miejsca, fragmenty plików */
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ks-')), st = path.join(dir, 'stan', 'folder.json'), lib = path.join(dir, 'lib'); fs.mkdirSync(path.join(lib, 'Audio'), { recursive: true });
+    for (const f of ['Audio/2.mp3', 'Audio/10.mp3', 'Powieść.epub', 'zdjecie.jpg', '.ukryty.txt']) fs.writeFileSync(path.join(lib, f), '0123456789');
+    const make = () => require('../desktop/folder.js')({ fs, path, crypto: require('crypto'), stateFile: st, accept: (x) => M.isBook(x) || M.isAudio(x) });
+    const F = make(); assert.strictEqual(await F.scan(), null); const d = await F.set(lib); assert.strictEqual(d.items.length, 3);
+    const g = M.group(d.items, C.naturalCompare); assert.strictEqual(g.length, 2);
+    const au = g.find((x) => x.audio); assert.deepStrictEqual(au.items.map((x) => x.rel), ['Audio/2.mp3', 'Audio/10.mp3']);
+    assert.strictEqual(F.save(au.id, { last: { ch: 1, frac: 33 }, progress: 0.5, opened: 200, marks: [{ ch: 0, frac: 1, label: 'x' }] }), true);
+    assert.strictEqual(F.save(au.id, { last: { ch: 0, frac: 1 }, opened: 100 }), false, 'starszy zapis nie może nadpisać nowszego');
+    const F2 = make(), d2 = await F2.scan(); assert.strictEqual(d2.pos[au.id].last.frac, 33); assert.strictEqual(d2.items.length, 3);
+    const rd = async (o) => { let t = ''; for await (const c of o.stream) t += c; return t; }, id = au.items[0].id;
+    let o = F2.open(id, 'bytes=2-4'); assert.strictEqual(o.status, 206); assert.strictEqual(o.headers['Content-Range'], 'bytes 2-4/10'); assert.strictEqual(await rd(o), '234');
+    o = F2.open(id, 'bytes=-3'); assert.strictEqual(await rd(o), '789'); assert.strictEqual(F2.open(id, 'bytes=50-').status, 416); assert.strictEqual(F2.open('../x', null), null);
+    F2.off(); assert.strictEqual(await make().scan(), null); assert(fs.existsSync(path.join(lib, 'Powieść.epub')));
+    fs.rmSync(dir, { recursive: true });
+  }
+
   /* ---- pomocnicze ---- */
   assert.strictEqual(C.progress(1, 0.5, 4), 0.375); assert.strictEqual(C.progress(9, 2, 4), 1); assert.strictEqual(C.progress(0, 0, 0), 0);
   assert.strictEqual(C.fmtBytes(1536), '1.5 KB');

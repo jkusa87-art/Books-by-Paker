@@ -5,4 +5,5 @@
     <string name="saved">Enregistré dans Téléchargements, dossier « Books by Paker »</string>
     <string name="share_failed">Partage impossible</string>
     <string name="no_app">Aucune application ne peut ouvrir cette adresse</string>
+    <string name="pause">Pause</string>
 </resources>

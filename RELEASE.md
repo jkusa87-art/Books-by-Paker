@@ -1,5 +1,11 @@
-## books 0.1.7
+## books 0.2.0
 
-Okno ustawień wygląda tak samo we wszystkich programach Paker: „System”, „Jasny”, „Ciemny”, a pod nimi „Język systemu” (domyślnie) i 14 języków z flagami. Napisy nie są ucinane.
+- **PDF** otwiera się teraz bezpośrednio w Książkach: spis treści, powiększanie, ciemny motyw i zapamiętana strona.
+- **Audiobooki** MP3, M4B i inne: rozdziały, prędkość 0,75–2×, −15/+30 s, wyłącznik czasowy, zakładki i zapamiętane miejsce. Na Androidzie grają też przy wygaszonym ekranie.
+- **Folder z książkami**: wskaż folder, a książki pojawią się same, bez kopiowania. Miejsce czytania zapisuje się w tym folderze, więc gdy synchronizuje go np. Dysk Google lub OneDrive, na drugim komputerze zaczniesz tam, gdzie skończyłeś.
+- **Półka z okładkami** zamiast listy oraz karta „Skąd wziąć książki”: Wolne Lektury, Project Gutenberg, LibriVox i sklepy. W programie na komputer pobrana książka sama trafia do biblioteki.
 
-The settings window now looks the same in all Paker programs: “System”, “Light”, “Dark”, then “System language” (default) and 14 languages with flags. Labels are no longer cut off.
+- **PDF** files now open directly in Books: contents, zoom, dark theme and remembered page.
+- **Audiobooks** in MP3, M4B and more: chapters, 0.75–2× speed, −15/+30 s, sleep timer, bookmarks and remembered position. On Android they keep playing with the screen off.
+- **Book folder**: choose a folder and the books appear by themselves, without copying. The reading position is saved in that folder, so if Google Drive or OneDrive syncs it, another computer continues where you stopped.
+- **Cover shelf** instead of a list, plus a “Where to get books” tab: Wolne Lektury, Project Gutenberg, LibriVox and shops. In the desktop program a downloaded book goes straight to the library.

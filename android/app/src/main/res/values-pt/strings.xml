@@ -5,4 +5,5 @@
     <string name="saved">Salvo em Downloads, na pasta “Books by Paker”</string>
     <string name="share_failed">Não foi possível compartilhar</string>
     <string name="no_app">Nenhum app pode abrir este endereço</string>
+    <string name="pause">Pausa</string>
 </resources>

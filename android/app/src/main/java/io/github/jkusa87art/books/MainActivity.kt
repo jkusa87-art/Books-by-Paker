@@ -40,9 +40,12 @@ class MainActivity : Activity() {
     // napisy w języku wybranym w interfejsie (do tego czasu: systemowym)
     private var texts: Context? = null
     private var fileCb: ValueCallback<Array<Uri>>? = null
+    private lateinit var folder: BookFolder
+    private val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     private companion object {
         const val REQ_FILE = 12
+        const val REQ_DIR = 13
         const val HOST = "appassets.androidplatform.net"
         const val APP_URL = "https://$HOST/assets/index.html"
         const val MAX_BASE64 = 45 * 1024 * 1024
@@ -60,6 +63,7 @@ class MainActivity : Activity() {
         window.statusBarColor = Color.parseColor("#0F1420")
         window.navigationBarColor = Color.parseColor("#0F1420")
 
+        folder = BookFolder(applicationContext)
         web = WebView(this)
         web.setBackgroundColor(Color.parseColor("#0F1420"))
         setContentView(web)
@@ -79,6 +83,8 @@ class MainActivity : Activity() {
             // pliki programu + (tylko jeśli program tego wymaga) wskazane serwery; reszta jest blokowana
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
                 if (localOrigin(request.url) && request.url.path?.startsWith("/assets/") == true) loader.shouldInterceptRequest(request.url)
+                else if (localOrigin(request.url) && request.url.path?.startsWith("/ksiazka/") == true)
+                    folder.open(request.url.lastPathSegment.orEmpty(), request.requestHeaders.entries.firstOrNull { it.key.equals("Range", true) }?.value)
                 else if (allowedNet(request.url)) null
                 else WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", emptyMap(), null)
 
@@ -123,6 +129,8 @@ class MainActivity : Activity() {
             }
         }
 
+        s.mediaPlaybackRequiresUserGesture = false
+        PlayService.onPause = { runOnUiThread { web.evaluateJavascript("document.getElementById('aEl').pause()", null) } }
         web.addJavascriptInterface(Bridge(), "PakerAndroid")
         web.loadUrl(APP_URL)
     }
@@ -139,7 +147,15 @@ class MainActivity : Activity() {
             fileCb?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data))
             fileCb = null
         }
+        if (requestCode == REQ_DIR) {
+            val uri = data?.data
+            if (resultCode == RESULT_OK && uri != null) worker.execute {
+                try { folder.set(uri); sendLib(folder.scan()?.toString()) } catch (e: Exception) { sendLib(null) }
+            } else sendLib(null)
+        }
     }
+
+    private fun sendLib(json: String?) = runOnUiThread { if (!isDestroyed) web.evaluateJavascript("window.pakerLib && window.pakerLib(${json ?: "null"})", null) }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
@@ -157,6 +173,9 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         fileCb?.onReceiveValue(null)
         fileCb = null
+        PlayService.onPause = null
+        stopService(Intent(this, PlayService::class.java))
+        worker.shutdown()
         web.removeJavascriptInterface("PakerAndroid")
         web.destroy()
         super.onDestroy()
@@ -193,6 +212,36 @@ class MainActivity : Activity() {
 
     /** Most JS → Android (wywoływany ze strony jako window.PakerAndroid). */
     inner class Bridge {
+        @JavascriptInterface
+        fun libPick() = runOnUiThread {
+            try {
+                @Suppress("DEPRECATION")
+                startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), REQ_DIR)
+            } catch (e: ActivityNotFoundException) { sendLib(null) }
+        }
+
+        @JavascriptInterface
+        fun libScan() = worker.execute { sendLib(try { folder.scan()?.toString() } catch (e: Exception) { null }) }
+
+        @JavascriptInterface
+        fun libSave(id: String, entry: String) { if (!worker.isShutdown) worker.execute { folder.save(id, entry) } }
+
+        @JavascriptInterface
+        fun libOff() = folder.off()
+
+        /** Audiobook gra dalej przy wygaszonym ekranie dzięki usłudze z powiadomieniem. */
+        @JavascriptInterface
+        fun playing(on: Boolean, title: String) = runOnUiThread {
+            val i = Intent(this@MainActivity, PlayService::class.java).putExtra("title", title.take(200))
+            try {
+                if (on) {
+                    if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                        requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 14)
+                    androidx.core.content.ContextCompat.startForegroundService(this@MainActivity, i)
+                } else stopService(i)
+            } catch (e: Exception) { /* system nie pozwolił: gra dalej, dopóki program jest widoczny */ }
+        }
+
         @JavascriptInterface
         fun saveFile(b64: String, name: String, mime: String): Boolean {
             return try {

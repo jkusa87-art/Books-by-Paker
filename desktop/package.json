@@ -1,6 +1,6 @@
 {
   "name": "books-by-paker",
-  "version": "0.1.7",
+  "version": "0.2.0",
   "description": "Books by Paker — opens every e-book",
   "main": "main.js",
   "author": "PakerSoft (https://pakersoft.com)",
@@ -21,6 +21,8 @@
     "files": [
       "main.js",
       "preload.js",
+      "folder.js",
+      "serwisy.js",
       "app/**/*",
       "build/icon.png",
       "icon.png"

@@ -5,4 +5,5 @@
     <string name="saved">Uloženo do Stažených souborů, složka „Books by Paker“</string>
     <string name="share_failed">Sdílení se nezdařilo</string>
     <string name="no_app">Žádná aplikace tuto adresu neotevře</string>
+    <string name="pause">Pauza</string>
 </resources>
