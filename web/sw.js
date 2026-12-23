@@ -9,7 +9,10 @@ self.addEventListener('fetch', e => {
   u.search = ''; u.hash = '';
   if (!urls.has(u.href)) return;
   e.respondWith(caches.open(C).then(async c => {
-    const cached = await c.match(u.href);
-    return cached || fetch(e.request);
+    // z pamięci od razu, a w tle pobieramy nową wersję – pojawi się przy następnym otwarciu
+    const cached = await c.match(u.href), net = fetch(e.request).then(r => { if (r.ok) c.put(u.href, r.clone()); return r; });
+    if (!cached) return net;
+    e.waitUntil(net.catch(() => {}));
+    return cached;
   }));
 });
