@@ -1,6 +1,6 @@
 const { app, BrowserWindow, ipcMain, Menu, shell, dialog, session, protocol, WebContentsView } = require('electron');
 const path = require('path');
-const saveDir = require('./paker-folder')('Książki', 'Books'); // Pobrane/Paker/<nazwa>, do zmiany w ustawieniach
+const saveDir = require('./paker-folder')('Książki', 'Books'); // Pulpit/Paker/<nazwa>, do zmiany w ustawieniach
 const fs = require('fs');
 const crypto = require('crypto');
 const { pathToFileURL } = require('url');
