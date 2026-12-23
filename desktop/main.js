@@ -1,5 +1,6 @@
 const { app, BrowserWindow, ipcMain, Menu, shell, dialog, session, protocol, WebContentsView } = require('electron');
 const path = require('path');
+const saveDir = require('./paker-folder')('Książki', 'Books'); // Pobrane/Paker/<nazwa>, do zmiany w ustawieniach
 const fs = require('fs');
 const crypto = require('crypto');
 const { pathToFileURL } = require('url');
@@ -73,7 +74,7 @@ else {
     if (!trusted(e) || !okName(name)) return null;
     const bytes = decodeB64(data, MAX_SAVE); if (!bytes) return null;
     const ext = path.extname(name).slice(1);
-    const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('documents'), name), filters: [{ name: ext.toUpperCase(), extensions: [ext] }, { name: '*', extensions: ['*'] }] });
+    const r = await dialog.showSaveDialog(win, { defaultPath: path.join(saveDir(), name), filters: [{ name: ext.toUpperCase(), extensions: [ext] }, { name: '*', extensions: ['*'] }] });
     if (r.canceled || !r.filePath || BAD_EXT.test(r.filePath)) return null;
     await fs.promises.writeFile(r.filePath, bytes);
     return { token: grant(r.filePath), name: path.basename(r.filePath) };
@@ -102,7 +103,7 @@ else {
       try {
         const st = await fs.promises.stat(d.path);
         if ((M.isBook(d.name) || M.isAudio(d.name)) && st.size <= 300 * 1048576 && win && !win.isDestroyed()) { win.webContents.send('svcBook', { name: d.name, data: (await fs.promises.readFile(d.path)).toString('base64') }); await fs.promises.rm(d.path, { force: true }); }
-        else { const to = path.join(app.getPath('downloads'), d.name); await fs.promises.copyFile(d.path, to, fs.constants.COPYFILE_EXCL).catch(() => {}); shell.showItemInFolder(to); } // np. ZIP z nagraniami: zostaje w Pobranych
+        else { const to = path.join(saveDir(), d.name); await fs.promises.copyFile(d.path, to, fs.constants.COPYFILE_EXCL).catch(() => {}); shell.showItemInFolder(to); } // np. ZIP z nagraniami: zostaje w folderze zapisu
       } catch (err) { /* plik już zabrany */ }
     }, onState: (s) => { if (win && !win.isDestroyed()) win.webContents.send('svcState', s); } }));
   ipcMain.handle('svcOpen', (e, u) => (trusted(e) && typeof u === 'string' ? getServices().open(u) : false));

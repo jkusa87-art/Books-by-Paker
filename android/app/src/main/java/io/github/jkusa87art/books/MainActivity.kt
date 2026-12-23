@@ -5,7 +5,6 @@ import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -13,8 +12,6 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.Environment
-import android.provider.MediaStore
 import android.util.Base64
 import android.webkit.JavascriptInterface
 import android.webkit.JsResult
@@ -132,6 +129,7 @@ class MainActivity : Activity() {
         s.mediaPlaybackRequiresUserGesture = false
         PlayService.onPause = { runOnUiThread { web.evaluateJavascript("document.getElementById('aEl').pause()", null) } }
         web.addJavascriptInterface(Bridge(), "PakerAndroid")
+        web.addJavascriptInterface(PakerFolder.Js(this), "PakerFolderAndroid")
         web.loadUrl(APP_URL)
     }
 
@@ -246,22 +244,9 @@ class MainActivity : Activity() {
         fun saveFile(b64: String, name: String, mime: String): Boolean {
             return try {
                 val bytes = validExport(name, mime, b64)
-                if (Build.VERSION.SDK_INT >= 29) {
-                    val v = ContentValues().apply {
-                        put(MediaStore.MediaColumns.DISPLAY_NAME, name)
-                        put(MediaStore.MediaColumns.MIME_TYPE, mime)
-                        put(MediaStore.MediaColumns.IS_PENDING, 1)
-                        put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Books by Paker")
-                    }
-                    val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v)
-                    if (uri == null) { toast(tr(R.string.save_failed)); return false }
-                    try {
-                        val out = contentResolver.openOutputStream(uri) ?: error("No output stream")
-                        out.use { it.write(bytes) }
-                        contentResolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
-                    } catch (e: Exception) { contentResolver.delete(uri, null, null); throw e }
-                    toast(tr(R.string.saved))
-                } else {
+                if (PakerFolder.save(this@MainActivity, name, mime) { it.write(bytes) } != null) toast(tr(R.string.saved).format(PakerFolder.label(this@MainActivity)))
+                else if (Build.VERSION.SDK_INT >= 29) { toast(tr(R.string.save_failed)); return false }
+                else {
                     // Android 7–9: bez uprawnień do pamięci – pokazujemy menu udostępniania (można zapisać na dysku)
                     shareBytes(bytes, name, mime)
                 }

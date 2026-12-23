@@ -14,3 +14,4 @@ contextBridge.exposeInMainWorld('paker', {
   onBook: (cb) => { ipcRenderer.on('svcBook', (e, b) => cb(b)); },
 
 });
+contextBridge.exposeInMainWorld('pakerFolder', (a) => ipcRenderer.invoke('paker-folder', a));
