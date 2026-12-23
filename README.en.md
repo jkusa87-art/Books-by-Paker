@@ -15,7 +15,7 @@
 
 **Opens every e-book.**
 
-E-book reader: EPUB, FB2, CBZ comics and text files, with a library, table of contents, bookmarks, remembered position, and font and theme choice. Also on Android and in the browser.
+E-book reader and audiobook player (MP3, M4B): EPUB, PDF, FB2, CBZ comics and text files, with a library, table of contents, bookmarks, remembered position, and font and theme choice. Also on Android and in the browser.
 
 ## 📥 Download
 
@@ -23,6 +23,7 @@ Always the latest version. Free, no account needed.
 
 | System | File |
 |---|---|
+| **Windows 10 and 11** | [`Books-Online.exe`](https://github.com/jkusa87-art/Books-by-Paker/releases/latest/download/Books-Online.exe) |
 | **Windows 10 and 11** | [`Books-Windows.exe`](https://github.com/jkusa87-art/Books-by-Paker/releases/latest/download/Books-Windows.exe) |
 | **Android** | [`Books-Android.apk`](https://github.com/jkusa87-art/Books-by-Paker/releases/latest/download/Books-Android.apk) |
 | **Linux** | [`Books-Linux.AppImage`](https://github.com/jkusa87-art/Books-by-Paker/releases/latest/download/Books-Linux.AppImage) |

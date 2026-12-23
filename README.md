@@ -15,7 +15,7 @@
 
 **Otworzy każdą e-książkę.**
 
-Czytnik e-booków: EPUB, FB2, komiksy CBZ i pliki tekstowe, z biblioteką, spisem treści, zakładkami, zapamiętywaniem miejsca, wyborem czcionki i motywu. Działa też na Androidzie i w przeglądarce.
+Czytnik e-booków i audiobooków (MP3, M4B): EPUB, PDF, FB2, komiksy CBZ i pliki tekstowe, z biblioteką, spisem treści, zakładkami, zapamiętywaniem miejsca, wyborem czcionki i motywu. Działa też na Androidzie i w przeglądarce.
 
 ## 📥 Pobierz
 
@@ -23,6 +23,7 @@ Zawsze najnowsza wersja. Za darmo i bez konta.
 
 | System | Plik |
 |---|---|
+| **Windows 10 i 11** | [`Books-Online.exe`](https://github.com/jkusa87-art/Books-by-Paker/releases/latest/download/Books-Online.exe) |
 | **Windows 10 i 11** | [`Books-Windows.exe`](https://github.com/jkusa87-art/Books-by-Paker/releases/latest/download/Books-Windows.exe) |
 | **Android** | [`Books-Android.apk`](https://github.com/jkusa87-art/Books-by-Paker/releases/latest/download/Books-Android.apk) |
 | **Linux** | [`Books-Linux.AppImage`](https://github.com/jkusa87-art/Books-by-Paker/releases/latest/download/Books-Linux.AppImage) |
