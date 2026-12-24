@@ -240,5 +240,15 @@ html.paker-bar #pgAudio .rbar{padding-right:calc(var(--paker-bar-w,88px) + 20px)
   #tabLib:not([hidden]) { display: grid !important; grid-template-columns: 220px minmax(0, 1fr); gap: 12px; padding: 10px; min-height: 0; }
   #tabLib .lbar { flex-direction: column; align-items: stretch; padding: 0; margin: 0; align-self: start; } #tabLib .lbar input { flex: none; width: 100%; } #tabLib .chips { flex-wrap: wrap; }
   #tabLib #bList { padding: 0; margin: 0; height: 100%; } #bList .empty { padding: 4px; } #bList .empty img { width: 60px; height: 60px; }
+  html.paker-bar #paker-bar { top: 4px !important; }
 }
+@media (max-width: 640px) and (min-height: 481px) {
+  header { min-height: 0 !important; padding: 5px 12px !important; gap: 10px; }
+  header img.logo { width: 32px !important; height: 32px !important; }
+  header h1 { font-size: 16px !important; line-height: 1.2 !important; margin: 0 !important; }
+  header small, header .brand p { font-size: 11.5px !important; line-height: 1.2 !important; margin: 0 !important; }
+  .tabsbar { padding: 4px 10px 0 !important; } .tabsbar .mtab { padding: 6px 10px !important; }
+  html.paker-bar #paker-bar { top: 4px !important; }
+}
+
 /* <<< telefon trzymany bokiem */

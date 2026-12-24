@@ -63,7 +63,7 @@ class MainActivity : Activity() {
         folder = BookFolder(applicationContext)
         web = WebView(this)
         web.setBackgroundColor(Color.parseColor("#0F1420"))
-        setContentView(web)
+        setContentView(PakerEdge.wrap(this, web))
 
         val loader = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
