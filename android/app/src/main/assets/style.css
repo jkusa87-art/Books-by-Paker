@@ -230,25 +230,30 @@ html.paker-bar #pgAudio .rbar{padding-right:calc(var(--paker-bar-w,88px) + 20px)
   header > div:not(.sp):not(#paker-bar) { min-width: 0; }
   .foot { display: none !important; }
 
-  header > div:not(.sp):not(#paker-bar) { max-width: 240px; }
-  .tabsbar { position: fixed !important; z-index: 40; top: 0; right: 60px; max-width: calc(100vw - 362px); height: 44px; padding: 0 !important; margin: 0; border: 0 !important; background: none !important; display: flex; flex-wrap: nowrap !important; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; }
-  html:has(#paker-fav) .tabsbar { right: 104px; max-width: calc(100vw - 406px); }
-  .tabsbar > * { flex: none; white-space: nowrap; }
-  .tabsbar .mtab { height: 34px; padding: 0 11px !important; margin: 0 !important; border-radius: 8px !important; border: 1px solid transparent !important; }
+  .tabsbar { height: 40px !important; min-height: 0 !important; box-sizing: border-box; padding: 3px 10px !important; margin: 0 !important; display: flex; flex: none; flex-wrap: nowrap !important; align-items: center; gap: 5px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  .tabsbar > * { flex: none; white-space: nowrap; } .tabsbar .btn { height: 32px; min-height: 0; padding: 0 11px !important; }
+  .tabsbar .mtab { height: 32px; padding: 0 12px !important; margin: 0 !important; border-radius: 8px !important; border: 1px solid transparent !important; }
   .tabsbar .mtab.on { background: var(--panel2, var(--card2, rgba(128,128,128,.18))) !important; border-color: var(--line, transparent) !important; }
   .tabsbar .mtab::after, .tabsbar .mtab::before { display: none !important; }
   #tabLib:not([hidden]) { display: grid !important; grid-template-columns: 220px minmax(0, 1fr); gap: 12px; padding: 10px; min-height: 0; }
   #tabLib .lbar { flex-direction: column; align-items: stretch; padding: 0; margin: 0; align-self: start; } #tabLib .lbar input { flex: none; width: 100%; } #tabLib .chips { flex-wrap: wrap; }
   #tabLib #bList { padding: 0; margin: 0; height: 100%; } #bList .empty { padding: 4px; } #bList .empty img { width: 60px; height: 60px; }
+  html body header { min-height: 44px !important; height: 44px !important; padding-top: 0 !important; padding-bottom: 0 !important; padding-left: 12px !important; gap: 10px !important; box-sizing: border-box; align-items: center !important; }
+  
+  html body header :is(img.logo, .logo, .brand img) { width: 30px !important; height: 30px !important; flex: none; }
+  html body header > div:not(.sp):not(#paker-bar) { min-width: 0; overflow: hidden; }
+  html body header :is(h1, .brand > span) { font-size: 15px !important; font-weight: 700 !important; line-height: 1.25 !important; margin: 0 !important; display: block !important; white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  html body header :is(small, .brand p), html body header [data-tag]::after { content: attr(data-tag); display: block !important; font-size: 11px !important; font-weight: 400 !important; line-height: 1.25 !important; margin: 0 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .75; }
   html.paker-bar #paker-bar { top: 4px !important; }
 }
-@media (max-width: 640px) and (min-height: 481px) {
-  header { min-height: 0 !important; padding: 5px 12px !important; gap: 10px; }
-  header img.logo { width: 32px !important; height: 32px !important; }
-  header h1 { font-size: 16px !important; line-height: 1.2 !important; margin: 0 !important; }
-  header small, header .brand p { font-size: 11.5px !important; line-height: 1.2 !important; margin: 0 !important; }
+@media (max-width: 700px) and (min-height: 481px) {
   .tabsbar { padding: 4px 10px 0 !important; } .tabsbar .mtab { padding: 6px 10px !important; }
-  html.paker-bar #paker-bar { top: 4px !important; }
+  html body header { min-height: 52px !important; height: 52px !important; padding-top: 0 !important; padding-bottom: 0 !important; padding-left: 12px !important; gap: 10px !important; box-sizing: border-box; align-items: center !important; }
+  
+  html body header :is(img.logo, .logo, .brand img) { width: 32px !important; height: 32px !important; flex: none; }
+  html body header > div:not(.sp):not(#paker-bar) { min-width: 0; overflow: hidden; }
+  html body header :is(h1, .brand > span) { font-size: 16px !important; font-weight: 700 !important; line-height: 1.25 !important; margin: 0 !important; display: block !important; white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  html body header :is(small, .brand p), html body header [data-tag]::after { content: attr(data-tag); display: block !important; font-size: 12px !important; font-weight: 400 !important; line-height: 1.25 !important; margin: 0 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .75; }
+  html.paker-bar #paker-bar { top: 8px !important; }
 }
-
 /* <<< telefon trzymany bokiem */
