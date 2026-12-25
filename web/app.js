@@ -84,7 +84,7 @@
         <select id="rFont" style="width:auto" aria-label="${T('Czcionka')}"><option value="serif">${T('Szeryfowa')}</option><option value="sans">${T('Bezszeryfowa')}</option></select></span>
       <select id="rTheme" style="width:auto" aria-label="${T('Motyw')}"><option value="dark">${T('Ciemny')}</option><option value="sepia">${T('Sepia')}</option><option value="light">${T('Jasny')}</option></select>
     </div>
-    <div class="rwrap"><article id="rBody" tabindex="0"></article><div id="rComic" hidden><img id="rImg" alt=""></div>
+    <div class="rwrap"><article id="rBody" tabindex="0" data-strona></article><div id="rComic" tabindex="0" data-strona hidden><img id="rImg" alt=""></div>
       <aside id="rPanel" hidden><div class="rph"><b id="rPanelT"></b><span class="sp"></span><button class="btn sm" id="rPanelX">${T('Zamknij')}</button></div><div id="rPanelB"></div></aside></div>
     <div class="rnav"><button class="btn" id="rPrev">‹ ${T('Wstecz')}</button><input type="range" id="rSeek" min="0" max="0" value="0" aria-label="${T('Rozdział')}"><button class="btn" id="rNext">${T('Dalej')} ›</button></div>
   </div>`;
