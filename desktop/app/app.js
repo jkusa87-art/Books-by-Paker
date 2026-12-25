@@ -49,7 +49,7 @@
       <div class="sp"></div>
       <select id="lang" style="width:auto" aria-label="${T('Język')}">${Object.keys(I.NAMES).map((c) => `<option value="${c}"${c === LANG ? ' selected' : ''}>${I.NAMES[c]}</option>`).join('')}</select>
     </header>
-    <nav class="tabsbar" role="tablist"><button class="mtab on" role="tab" data-tab="lib">${T('Biblioteka')}</button><button class="mtab" role="tab" data-tab="svc">${T('Skąd wziąć książki')}</button></nav>
+    <nav class="tabsbar" role="tablist"><button class="mtab on" role="tab" data-tab="lib">${T('Biblioteka')}</button><button class="mtab" role="tab" data-tab="svc">${T('Skąd wziąć książki')}</button><button class="mtab" id="howTo" type="button">${T('Jak to działa')}</button></nav>
     <div class="lib" id="tabLib">
       <div class="lbar"><button class="btn pri" id="bAdd">${T('Dodaj książki…')}</button><button class="btn" id="bDir" hidden>${T('Folder z książkami…')}</button><input type="search" id="bFind" placeholder="${T('Szukaj w bibliotece')}" aria-label="${T('Szukaj w bibliotece')}">
         <span class="chips"><button class="chip on" data-f="all">${T('Wszystkie')}</button><button class="chip" data-f="read">${T('Do czytania')}</button><button class="chip" data-f="audio">${T('Audiobooki')}</button></span>
@@ -395,7 +395,7 @@
   $('#svcHome').innerHTML = `<h3>${T('Za darmo i legalnie')}</h3><p class="mut">${T(inApp ? 'Pobrana książka sama trafi do Twojej biblioteki.' : 'Pobierz plik, a potem dodaj go w Bibliotece.')}</p><div class="tilesk">${FREE.map(card).join('')}</div>
     <h3>${T('Sklepy i abonamenty')}</h3><p class="mut">${T('Zaloguj się na stronie serwisu. Książki kupione bez zabezpieczeń (EPUB, PDF, MP3) dodasz do biblioteki; zabezpieczone DRM otworzy tylko program danego serwisu.')}</p><div class="tilesk">${PAID.map(card).join('')}</div>`;
   let svcOn = false;
-  const place = () => { if (!inApp) return; const a = $('#svcArea'), ok = svcOn && !$('#tabSvc').hidden && !$('#pgLib').hidden && !$('#paker-set'), b = ok ? a.getBoundingClientRect() : null; window.paker.svcPlace(b ? { x: b.left, y: b.top, width: b.width, height: b.height } : null); };
+  const place = () => { if (!inApp) return; const a = $('#svcArea'), ok = svcOn && !$('#tabSvc').hidden && !$('#pgLib').hidden && !$('#paker-set') && !$('.guide'), b = ok ? a.getBoundingClientRect() : null; window.paker.svcPlace(b ? { x: b.left, y: b.top, width: b.width, height: b.height } : null); };
   const tab = (n) => { for (const b of document.querySelectorAll('.mtab')) { b.classList.toggle('on', b.dataset.tab === n); b.setAttribute('aria-selected', String(b.dataset.tab === n)); } $('#tabLib').hidden = n !== 'lib'; $('#tabSvc').hidden = n !== 'svc'; place(); };
   for (const b of document.querySelectorAll('.mtab')) b.onclick = () => tab(b.dataset.tab);
   $('#svcHome').onclick = async (e) => {
@@ -410,8 +410,20 @@
     window.addEventListener('resize', place); new ResizeObserver(place).observe($('#svcArea')); new MutationObserver(place).observe(document.body, { childList: true });
   }
 
-  window.pakerBack = () => { if (A.rec) { closeAudio(); return true; } if (!$('#pgRead').hidden) { if (R.panel) closePanel(); else closeBook(); return true; } if (!$('#tabSvc').hidden) { tab('lib'); return true; } return false; };
+  window.pakerBack = () => { const g = $('.guide .ghead .btn'); if (g) { g.click(); return true; } if (A.rec) { closeAudio(); return true; } if (!$('#pgRead').hidden) { if (R.panel) closePanel(); else closeBook(); return true; } if (!$('#tabSvc').hidden) { tab('lib'); return true; } return false; };
   const leave = () => { if (R.book) savePos(true); if (A.rec) { A.saved = 0; tick(); sync(A.rec); } };
   window.pakerPause = leave; window.addEventListener('pagehide', leave);
   loadLib().then(async () => { if (F) { const d = await Promise.resolve(F.scan()).catch(() => null); if (d) setDir(d); } });
+
+  /* ====================== instrukcja „Jak to działa” (wspólna: pakersoft.com/pomoc) ====================== */
+  $('#howTo').onclick = () => {
+    const title = T('Jak to działa');
+    if (!navigator.onLine) { toast(T('Do obejrzenia instrukcji potrzebny jest internet.')); return; }
+    const g = $('#tabSvc').hidden ? 0 : 3;
+    const d = document.createElement('div'); d.className = 'guide'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', title);
+    d.innerHTML = `<div class="gbox"><div class="ghead"><h2>${title}</h2><button class="btn sm" aria-label="${T('Zamknij')}">✕</button></div><iframe title="${title}" src="https://pakersoft.com/pomoc/?app=books&amp;embed=1&amp;g=${g}&amp;lang=${LANG}&amp;theme=${document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'}"></iframe></div>`;
+    const key = (e) => { if (e.key === 'Escape') close(); }, close = () => { d.remove(); document.removeEventListener('keydown', key); $('#howTo').focus(); };
+    document.addEventListener('keydown', key); d.onclick = (e) => { if (e.target === d || e.target.closest('.ghead .btn')) close(); };
+    document.body.appendChild(d); $('.ghead .btn', d).focus();
+  };
 })();

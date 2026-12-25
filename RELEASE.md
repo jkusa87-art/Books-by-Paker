@@ -1,5 +1,5 @@
-## books 0.2.12
+## books 0.2.13
 
-Na telewizorze klawiatura ekranowa otwiera się dopiero po naciśnięciu OK na polu tekstowym, a zaznaczenie zaczyna się od treści, nie od górnej belki.
+Nowy przycisk „Jak to działa”: krótkie instrukcje na ekranach programu, do przeczytania albo obejrzenia (czytanie, spis treści i zakładki, audiobooki, skąd wziąć książki, kilka komputerów).
 
-On a TV the on-screen keyboard opens only after pressing OK on a text field, and the selection starts with the content instead of the top bar.
+New “How it works” button: short guides on the app’s own screens, to read or watch (reading, contents and bookmarks, audiobooks, where to get books, several computers).

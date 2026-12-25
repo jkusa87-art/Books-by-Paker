@@ -9,6 +9,8 @@
   const CODES = ["en", "de", "fr", "es", "it", "pt", "nl", "cs", "sk", "uk", "ru", "tr", "zh"];
   const TAGLINE_KEY = "otworzy każdą e-książkę";
   const D = {
+    "Jak to działa": ["How it works", "So funktioniert es", "Comment ça marche", "Cómo funciona", "Come funziona", "Como funciona", "Zo werkt het", "Jak to funguje", "Ako to funguje", "Як це працює", "Как это работает", "Nasıl çalışır", "使用方法"],
+    "Do obejrzenia instrukcji potrzebny jest internet.": ["You need an internet connection to view the guide.", "Für die Anleitung wird eine Internetverbindung benötigt.", "Une connexion Internet est nécessaire pour voir le guide.", "Necesitas conexión a Internet para ver la guía.", "Per vedere la guida serve una connessione a Internet.", "É preciso internet para ver o guia.", "Voor de uitleg is een internetverbinding nodig.", "K zobrazení návodu je potřeba internet.", "Na zobrazenie návodu je potrebný internet.", "Для перегляду інструкції потрібен інтернет.", "Для просмотра инструкции нужен интернет.", "Kılavuzu görmek için internet gerekir.", "查看指南需要联网。"],
     "Skąd wziąć książki": ["Where to get books", "Bücher finden", "Où trouver des livres", "Dónde conseguir libros", "Dove trovare libri", "Onde obter livros", "Waar vind je boeken", "Kde vzít knihy", "Kde nájsť knihy", "Де взяти книги", "Где взять книги", "Kitap kaynakları", "去哪里找书"],
     "Folder z książkami…": ["Book folder…", "Bücherordner…", "Dossier de livres…", "Carpeta de libros…", "Cartella dei libri…", "Pasta de livros…", "Boekenmap…", "Složka s knihami…", "Priečinok s knihami…", "Папка з книгами…", "Папка с книгами…", "Kitap klasörü…", "图书文件夹…"],
     "Wszystkie": ["All", "Alle", "Tous", "Todos", "Tutti", "Todos", "Alle", "Vše", "Všetky", "Усі", "Все", "Tümü", "全部"],
