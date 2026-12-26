@@ -1,0 +1,37 @@
+name: Build Microsoft Store candidate
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/store-candidate.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.repository == 'jkusa87-art/Books-by-Paker' && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build Windows application
+        working-directory: desktop
+        run: |
+          npm install
+          npm run dist:win -- --publish never
+      - name: Pack and verify unsigned MSIX candidate
+        shell: pwsh
+        run: |
+          $v = node -p "require('./desktop/package.json').version"
+          ./desktop/msix/build.ps1 -Version $v
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-store-candidate
+          path: |
+            Books-*-Store-candidate.msix
+            Books-Store-SHA256SUMS.txt
+          if-no-files-found: error
