@@ -1,0 +1,33 @@
+name: Export tested Store candidate
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/export-store-candidate.yml']
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+jobs:
+  export:
+    if: github.repository == 'jkusa87-art/Books-by-Paker' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify source workflow and export exact tested bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          run=51878011638
+          expected_sha=ebbafea8a316468d31841e0c53ae9473fd4896a7
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq '.conclusion+" "+.head_sha' | grep -Fx "success $expected_sha"
+          gh run download "$run" -R "$GITHUB_REPOSITORY" -n windows-store-candidate -D candidate
+          cd candidate
+          sha256sum --check --strict Books-Store-SHA256SUMS.txt
+          test -f Books-0.2.13-Store-candidate.msix
+          digest=$(sha256sum Books-0.2.13-Store-candidate.msix | cut -d' ' -f1)
+          echo "STORE_CANDIDATE_SHA256 $digest"
+          tag=store-candidate-v0.2.13
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo 'Candidate release exists; no overwrite'; exit 1; fi
+          gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$expected_sha" --prerelease --latest=false --title "Microsoft Store candidate 0.2.13 (unsigned)" --notes "Unsigned MSIX for Microsoft Partner Center only. Package validated by MakeAppx; not a direct installer or a Microsoft certification result. Source commit: $expected_sha. Build run: $run." Books-0.2.13-Store-candidate.msix Books-Store-SHA256SUMS.txt
