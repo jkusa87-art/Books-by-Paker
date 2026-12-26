@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Store product 9PM49LQZ6H3N. Do not change Identity for updates.
+     PublisherDisplayName must be confirmed in Partner Center before submission. -->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+ xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+ xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+ IgnorableNamespaces="uap rescap">
+  <Identity Name="JacekKusa.BooksbyPaker"
+    Publisher="CN=40E89852-A1EC-4C78-9613-D5CF88CF9602"
+    Version="__VERSION__" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>Books by Paker</DisplayName>
+    <PublisherDisplayName>PakerSoft.com</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <Description>Read and organize electronic books.</Description>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="en-US" /><Resource Language="pl-PL" />
+    <Resource Language="de-DE" /><Resource Language="fr-FR" /><Resource Language="es-ES" />
+    <Resource Language="it-IT" /><Resource Language="pt-BR" /><Resource Language="nl-NL" />
+    <Resource Language="cs-CZ" /><Resource Language="sk-SK" /><Resource Language="uk-UA" />
+    <Resource Language="ru-RU" /><Resource Language="tr-TR" /><Resource Language="zh-Hans" />
+  </Resources>
+  <Applications>
+    <Application Id="Books" Executable="Books by Paker.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Books by Paker"
+        Description="Read and organize electronic books."
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png" />
+    </Application>
+  </Applications>
+  <Capabilities><rescap:Capability Name="runFullTrust" /></Capabilities>
+</Package>
