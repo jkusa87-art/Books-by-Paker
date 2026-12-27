@@ -6,7 +6,8 @@
         "store-candidate-electron45-20261227"
       ],
       "paths": [
-        ".github/workflows/store-electron45-candidate.yml"
+        ".github/workflows/store-electron45-candidate.yml",
+        "desktop/package.json"
       ]
     }
   },
@@ -49,7 +50,7 @@
             "GOOGLE_CLIENT_ID": "",
             "GOOGLE_CLIENT_SECRET": ""
           },
-          "run": "$ErrorActionPreference='Stop'\nnpm install --no-audit --no-fund\nif($LASTEXITCODE -ne 0){throw 'Install failed'}\nif((node -p \"require('electron/package.json').version\") -ne '45.8.2'){throw 'Unexpected Electron'}\nnpm audit --omit=dev --json | Set-Content -Encoding UTF8 ../store-npm-audit-production.json\n$productionAuditExit=$LASTEXITCODE\nnpm audit --json | Set-Content -Encoding UTF8 ../store-npm-audit-all.json\n$fullAuditExit=$LASTEXITCODE\nWrite-Host \"npm audit exit: production=$productionAuditExit full=$fullAuditExit\"\nif($productionAuditExit -ne 0){throw 'Production dependency audit failed; inspect report'}\nnpm run dist:win -- --publish never\nif($LASTEXITCODE -ne 0){throw 'Build failed'}"
+          "run": "$ErrorActionPreference='Stop'\nnpm install --no-audit --no-fund\nif($LASTEXITCODE -ne 0){throw 'Install failed'}\nif((node -p \"require('electron/package.json').version\") -ne '45.8.2'){throw 'Unexpected Electron'}\nnpm audit --omit=dev --json | Set-Content -Encoding UTF8 ../store-npm-audit-production.json\n$productionAuditExit=$LASTEXITCODE\nnpm audit --json | Set-Content -Encoding UTF8 ../store-npm-audit-all.json\n$fullAuditExit=$LASTEXITCODE\nWrite-Host \"npm audit exit: production=$productionAuditExit full=$fullAuditExit\"\n$audit=Get-Content ../store-npm-audit-all.json -Raw|ConvertFrom-Json\n$audit.metadata.vulnerabilities | ConvertTo-Json -Compress | Write-Host\nif($audit.vulnerabilities){$audit.vulnerabilities.PSObject.Properties|ForEach-Object{Write-Host (\"Dependency advisory: \"+$_.Name+\" severity=\"+$_.Value.severity+\" range=\"+$_.Value.range)}}\nif($productionAuditExit -ne 0 -or $fullAuditExit -ne 0){throw 'Production or build dependency audit failed; inspect report'}\nnpm run dist:win -- --publish never\nif($LASTEXITCODE -ne 0){throw 'Build failed'}"
         },
         {
           "name": "Pack and inspect licence files and unsigned candidate",
