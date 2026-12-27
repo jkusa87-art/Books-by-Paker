@@ -51,7 +51,11 @@ jobs:
           Write-Host ('FULL_AUDIT_COUNTS ' + ($auditData.metadata.vulnerabilities | ConvertTo-Json -Compress))
           foreach ($item in $auditData.vulnerabilities.PSObject.Properties) {
             $v = $item.Value
-            if ($item.Name -match '^[a-zA-Z0-9@/_.-]+
+            if ($item.Name -match '^[a-zA-Z0-9@/_.-]+$') {
+              Write-Host ('AUDIT_ITEM ' + ($item.Name) + ' severity=' + $v.severity + ' direct=' + $v.isDirect)
+            }
+          }
+          Write-Host 'Full distribution, security and listing review remains open.'
           if ((Get-FileHash $original -Algorithm SHA256).Hash.ToLowerInvariant() -ne $env:SHA256) { throw 'Unexpected candidate digest' }
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $zip = [IO.Compression.ZipFile]::OpenRead($original)
@@ -125,128 +129,6 @@ jobs:
               const key={'Books-by-Paker':'paker-books-lang','Notepad-by-Paker':'paker-notepad-lang','QR-by-Paker':'paker-qr-lang','Photo-by-Paker':'paker-lang'}[process.env.REPO];
               if(!key) throw Error('Unknown application preference');
               for(const lang of ['en','pl','de','fr','es','it','pt','nl','cs','sk','uk','ru','tr','zh']){
-                const value=process.env.REPO==='Photo-by-Paker'?lang:JSON.stringify(lang);
-                await call('Runtime.evaluate',{expression:'localStorage.setItem('+JSON.stringify(key)+','+JSON.stringify(value)+')'});
-                await call('Page.reload',{ignoreCache:false});
-                let ready=false;
-                for(let n=0;n<20;n++){
-                  await wait(800);
-                  try {
-                    const r=await call('Runtime.evaluate',{expression:"document.readyState === 'complete' && document.documentElement.lang === "+JSON.stringify(lang)+" && document.body && document.body.innerText.trim().length > 20",returnByValue:true});
-                    if(r.result.value===true){ready=true;break;}
-                  } catch {}
-                }
-                if(!ready) throw Error('Application locale not verified '+lang);
-                await wait(600);
-                const shot=await call('Page.captureScreenshot',{format:'png',fromSurface:true,captureBeyondViewport:false});
-                const bytes=Buffer.from(shot.data,'base64');
-                if(bytes.length<8000 || bytes.toString('hex',0,8)!=='89504e470d0a1a0a'||bytes.readUInt32BE(16)!==1366||bytes.readUInt32BE(20)!==768) throw Error('Invalid capture '+lang);
-                fs.writeFileSync(path.join(process.argv[2],lang+'.png'),bytes);
-                console.log('REAL_RENDERER_CAPTURE '+lang+' 1366x768');
-              }
-            } finally {ws.close();}
-          })().catch(e=>{console.error(e.message);process.exit(1);});
-          '@ | Set-Content -Encoding utf8 -LiteralPath $capture
-            $proc = $null
-            try {
-              $proc = Start-Process -FilePath $exe -ArgumentList @('--remote-debugging-address=127.0.0.1','--remote-debugging-port=9222') -PassThru
-              node $capture $shotDir
-              if ($LASTEXITCODE -ne 0) { throw 'Real renderer capture failed' }
-            } finally {
-              if ($proc -and !$proc.HasExited) { & taskkill.exe /PID $proc.Id /T /F | Out-Null }
-            }
-            Remove-AppxPackage -Package $pkg.PackageFullName
-            if (Get-AppxPackage -Name $env:IDENTITY) { throw 'Package still registered after removal' }
-            $pkg = $null
-            Write-Output "REMOVAL_VERIFIED $env:IDENTITY"
-          } finally {
-            if ($pkg) { Remove-AppxPackage -Package $pkg.PackageFullName -ErrorAction SilentlyContinue }
-            if ($cert) {
-              if ($added) { Remove-Item "Cert:\LocalMachine\TrustedPeople\$($cert.Thumbprint)" -Force -ErrorAction SilentlyContinue }
-              Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -Force -ErrorAction SilentlyContinue
-            }
-            Remove-Item $testPackage -Force -ErrorAction SilentlyContinue
-          }
-          if ((Get-FileHash $original -Algorithm SHA256).Hash.ToLowerInvariant() -ne $env:SHA256) { throw 'Original package changed' }
-          Write-Output "ORIGINAL_UNCHANGED $env:SHA256"
-) {
-              Write-Host ('AUDIT_ITEM ' + ($item.Name) + ' severity=' + $v.severity + ' direct=' + $v.isDirect)
-            }
-          }
-          Write-Host 'Full distribution, security and listing review remains open.'
-          if ((Get-FileHash $original -Algorithm SHA256).Hash.ToLowerInvariant() -ne $env:SHA256) { throw 'Unexpected release digest' }
-          Add-Type -AssemblyName System.IO.Compression.FileSystem
-          $zip = [IO.Compression.ZipFile]::OpenRead($original)
-          try {
-            $entry = $zip.GetEntry('AppxManifest.xml')
-            if (!$entry) { throw 'Missing manifest' }
-            $reader = [IO.StreamReader]::new($entry.Open())
-            try { [xml]$manifest = $reader.ReadToEnd() } finally { $reader.Dispose() }
-          } finally { $zip.Dispose() }
-          $publisher = 'CN=40E89852-A1EC-4C78-9613-D5CF88CF9602'
-          if ($manifest.Package.Identity.Name -ne $env:IDENTITY -or
-              $manifest.Package.Identity.Publisher -ne $publisher -or
-              $manifest.Package.Identity.Version -ne $env:EXPECTED_VERSION -or
-              $manifest.Package.Identity.ProcessorArchitecture -ne 'x64' -or
-              $manifest.Package.Properties.PublisherDisplayName -ne 'PakerSoft.com') { throw 'Unexpected manifest identity' }
-          $sdk = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
-          $signTool = Get-ChildItem $sdk -Filter signtool.exe -Recurse | Where-Object { $_.Directory.Name -eq 'x64' } | Sort-Object FullName -Descending | Select-Object -First 1
-          if (!$signTool) { throw 'SignTool unavailable' }
-          $testPackage = Join-Path $work 'test-only.msix'
-          Copy-Item $original $testPackage
-          # Locally trust a disposable certificate only on the GitHub-hosted CI VM. Never publish this signed copy or install the certificate on user computers.
-          $cert = $null
-          $added = $false
-          $pkg = $null
-          try {
-            $cert = New-SelfSignedCertificate -Type Custom -Subject $publisher -KeyUsage DigitalSignature -FriendlyName 'Ephemeral MSIX CI test only' -CertStoreLocation 'Cert:\CurrentUser\My' -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3','2.5.29.19={text}')
-            $cer = Join-Path $work 'test-only.cer'
-            Export-Certificate -Cert $cert -FilePath $cer | Out-Null
-            Import-Certificate -FilePath $cer -CertStoreLocation 'Cert:\LocalMachine\TrustedPeople' | Out-Null
-            $added = $true
-            & $signTool.FullName sign /fd SHA256 /sha1 $cert.Thumbprint $testPackage
-            if ($LASTEXITCODE -ne 0) { throw 'Test-only signing failed' }
-            if (Get-AppxPackage -Name $env:IDENTITY) { throw 'Unexpected pre-existing package on test machine' }
-            Add-AppxPackage -Path $testPackage
-            $pkg = Get-AppxPackage -Name $env:IDENTITY
-            if (!$pkg -or $pkg.Version.ToString() -ne $env:EXPECTED_VERSION) { throw 'Package registration missing or wrong version' }
-            $exe = Join-Path $pkg.InstallLocation $manifest.Package.Applications.Application.Executable
-            if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Installed executable missing' }
-            Write-Output "INSTALL_VERIFIED $env:IDENTITY $env:EXPECTED_VERSION"
-
-            # Capture only the genuine local application renderer in this disposable VM.
-            # No production credentials are available, and no security checks are disabled.
-            $shotDir = Join-Path $env:RUNNER_TEMP 'store-screenshots'
-            New-Item -ItemType Directory -Force $shotDir | Out-Null
-            $capture = Join-Path $work 'capture.cjs'
-            @'
-          const fs = require('node:fs');
-          const path = require('node:path');
-          const wait = ms => new Promise(r=>setTimeout(r,ms));
-          (async () => {
-            let target;
-            for (let n=0;n<45;n++) {
-              try {
-                const r=await fetch('http://127.0.0.1:9222/json/list',{signal:AbortSignal.timeout(1000)});
-                const list=await r.json();
-                target=list.find(x=>x.type==='page' && (String(x.url).startsWith('file:') || (process.env.REPO==='Photo-by-Paker' && String(x.url)==='app://photo/index.html')) && String(x.webSocketDebuggerUrl).startsWith('ws://127.0.0.1:9222/'));
-                if(target) break;
-              } catch {}
-              await wait(1000);
-            }
-            if(!target) throw Error('Local app renderer unavailable');
-            const ws=new WebSocket(target.webSocketDebuggerUrl);
-            await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true});});
-            let id=0; const pending=new Map();
-            ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(pending.has(m.id)){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(Error('CDP request failed')):p.resolve(m.result);}});
-            const call=(method,params={})=>new Promise((resolve,reject)=>{const n=++id;pending.set(n,{resolve,reject});ws.send(JSON.stringify({id:n,method,params}));setTimeout(()=>{if(pending.delete(n))reject(Error('CDP timeout'));},10000).unref();});
-            try {
-              await call('Page.enable');
-              await call('Emulation.setDeviceMetricsOverride',{width:1366,height:768,deviceScaleFactor:1,mobile:false});
-              await wait(1500);
-              const key={'Books-by-Paker':'paker-books-lang','Notepad-by-Paker':'paker-notepad-lang','QR-by-Paker':'paker-qr-lang','Photo-by-Paker':'paker-lang'}[process.env.REPO];
-              if(!key) throw Error('Unknown application preference');
-              for(const lang of ['pl','de','fr','es','it','pt','nl','cs','sk','uk','ru','tr','zh']){
                 const value=process.env.REPO==='Photo-by-Paker'?lang:JSON.stringify(lang);
                 await call('Runtime.evaluate',{expression:'localStorage.setItem('+JSON.stringify(key)+','+JSON.stringify(value)+')'});
                 await call('Page.reload',{ignoreCache:false});
