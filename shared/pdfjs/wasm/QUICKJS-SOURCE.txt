@@ -1,0 +1,10 @@
+PDF.js v5.7.284 supplies QuickJS sandbox files without separate MIT notices.
+Source: https://github.com/mozilla/pdf.js/tree/v5.7.284/external/quickjs
+QuickJS upstream source: https://github.com/bellard/quickjs/tree/fa628f8c523ecac8ce560c081411e91fcaba2d20
+MIT notice from the same QuickJS revision: https://github.com/bellard/quickjs/blob/fa628f8c523ecac8ce560c081411e91fcaba2d20/LICENSE
+PDF.js QuickJS wrapper source at the sandbox update: https://github.com/mozilla/pdf.js.quickjs/tree/826caf38a89efc7e263999c1070f89fb6ba6a173
+Wrapper MIT notice, preserved from upstream: https://github.com/mozilla/pdf.js.quickjs/blob/main/LICENSE (blob 0417c6e580cc14211fe01ca0f27eb1501e237358)
+Original PDF.js sandbox file update: https://github.com/mozilla/pdf.js/commit/987edbb64605046bc6dd29d66ac2acd8a5e8caf9
+QuickJS glue git blob: ab9ae8b5b187d075f5d5d2c4a7c5163fef797a4b
+QuickJS WASM git blob: b5fe551aa0d84af604026c015c370daa6cd148cb
+QuickJS WASM SHA-256: 7a40e1732934f0f78de3166e1d7a0d2b85f172862f7ace69a02d250426cb14bb
