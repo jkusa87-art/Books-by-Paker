@@ -1,0 +1,55 @@
+{
+  "name": "Books 0.2.15 — exact installed PDF functional regression",
+  "on": {
+    "push": {
+      "branches": [
+        "store-capture-0.2.13-20261227"
+      ],
+      "paths": [
+        ".github/workflows/store-exact-pdf-regression.yml"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "jobs": {
+    "test": {
+      "if": "github.repository == 'jkusa87-art/Books-by-Paker' && github.ref == 'refs/heads/store-capture-0.2.13-20261227'",
+      "runs-on": "windows-latest",
+      "timeout-minutes": 15,
+      "steps": [
+        {
+          "uses": "actions/setup-node@v4",
+          "with": {
+            "node-version": 22
+          }
+        },
+        {
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "name": "Books-electron45-store-candidate-review",
+            "run-id": 52190414460,
+            "github-token": "${{ github.token }}",
+            "path": "${{ runner.temp }}/store-package-artifact"
+          }
+        },
+        {
+          "name": "Real PDF rendering and exact renderer policy check",
+          "shell": "pwsh",
+          "env": {
+            "REPO": "Books-by-Paker",
+            "FILE": "Books-0.2.15-Store-candidate.msix",
+            "SHA256": "70ca17c220e8f3e5227050a94bb96bb4988021e4cd20a3b591a2d04098abcd66",
+            "IDENTITY": "JacekKusa.BooksbyPaker",
+            "EXPECTED_VERSION": "0.2.15.0",
+            "SOURCE_COMMIT": "6196eafc60b301f3da11f87e056bc02fd389b76b",
+            "SOURCE_RUN": "52190414460"
+          },
+          "run": "$ErrorActionPreference = 'Stop'\n$ProgressPreference = 'SilentlyContinue'\n$work = Join-Path $env:RUNNER_TEMP 'store-package-test'\nNew-Item -ItemType Directory -Force $work | Out-Null\n$original = Join-Path $work $env:FILE\n$artifact=Join-Path $env:RUNNER_TEMP 'store-package-artifact'\n$receipt=Get-Content (Join-Path $artifact 'store-candidate-provenance.json') -Raw | ConvertFrom-Json\nif($receipt.sha256 -ne $env:SHA256 -or $receipt.sourceCommit -ne $env:SOURCE_COMMIT -or [string]$receipt.run -ne $env:SOURCE_RUN -or $receipt.package -ne $env:FILE){throw 'Artifact provenance mismatch'}\nCopy-Item -LiteralPath (Join-Path $artifact $env:FILE) -Destination $original\nif ((Get-FileHash $original -Algorithm SHA256).Hash.ToLowerInvariant() -ne $env:SHA256) { throw 'Unexpected release digest' }\nAdd-Type -AssemblyName System.IO.Compression.FileSystem\n$zip = [IO.Compression.ZipFile]::OpenRead($original)\ntry {\n  $entry = $zip.GetEntry('AppxManifest.xml')\n  if (!$entry) { throw 'Missing manifest' }\n  $reader = [IO.StreamReader]::new($entry.Open())\n  try { [xml]$manifest = $reader.ReadToEnd() } finally { $reader.Dispose() }\n} finally { $zip.Dispose() }\n$publisher = 'CN=40E89852-A1EC-4C78-9613-D5CF88CF9602'\nif ($manifest.Package.Identity.Name -ne $env:IDENTITY -or\n    $manifest.Package.Identity.Publisher -ne $publisher -or\n    $manifest.Package.Identity.Version -ne $env:EXPECTED_VERSION -or\n    $manifest.Package.Identity.ProcessorArchitecture -ne 'x64' -or\n    $manifest.Package.Properties.PublisherDisplayName -ne 'PakerSoft.com') { throw 'Unexpected manifest identity' }\n$sdk = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\\10\\bin'\n$signTool = Get-ChildItem $sdk -Filter signtool.exe -Recurse | Where-Object { $_.Directory.Name -eq 'x64' } | Sort-Object FullName -Descending | Select-Object -First 1\nif (!$signTool) { throw 'SignTool unavailable' }\n$testPackage = Join-Path $work 'test-only.msix'\nCopy-Item $original $testPackage\n# Locally trust a disposable certificate only on the GitHub-hosted CI VM. Never publish this signed copy or install the certificate on user computers.\n$cert = $null\n$added = $false\n$pkg = $null\ntry {\n  $cert = New-SelfSignedCertificate -Type Custom -Subject $publisher -KeyUsage DigitalSignature -FriendlyName 'Ephemeral MSIX CI test only' -CertStoreLocation 'Cert:\\CurrentUser\\My' -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3','2.5.29.19={text}')\n  $cer = Join-Path $work 'test-only.cer'\n  Export-Certificate -Cert $cert -FilePath $cer | Out-Null\n  Import-Certificate -FilePath $cer -CertStoreLocation 'Cert:\\LocalMachine\\TrustedPeople' | Out-Null\n  $added = $true\n  & $signTool.FullName sign /fd SHA256 /sha1 $cert.Thumbprint $testPackage\n  if ($LASTEXITCODE -ne 0) { throw 'Test-only signing failed' }\n  if (Get-AppxPackage -Name $env:IDENTITY) { throw 'Unexpected pre-existing package on test machine' }\n  Add-AppxPackage -Path $testPackage\n  $pkg = Get-AppxPackage -Name $env:IDENTITY\n  if (!$pkg -or $pkg.Version.ToString() -ne $env:EXPECTED_VERSION) { throw 'Package registration missing or wrong version' }\n  $exe = Join-Path $pkg.InstallLocation $manifest.Package.Applications.Application.Executable\n  if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Installed executable missing' }\n  Write-Output \"INSTALL_VERIFIED $env:IDENTITY $env:EXPECTED_VERSION\"\n\n  # Test the actual installed Books renderer, using only a synthetic two-page local PDF.\n  $test=Join-Path $work 'test-pdf.cjs'\n  @'\nconst wait=ms=>new Promise(r=>setTimeout(r,ms));\nfunction makePDF(){\n  const content=i=>'BT /F1 14 Tf 20 100 Td (PakerSoft functional regression page '+i+') Tj ET';\n  const stream=i=>'<< /Length '+Buffer.byteLength(content(i))+' >>\\nstream\\n'+content(i)+'\\nendstream';\n  const objs=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Resources << /Font << /F1 7 0 R >> >> /Contents 4 0 R >>',stream(1),'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Resources << /Font << /F1 7 0 R >> >> /Contents 6 0 R >>',stream(2),'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>','<< /Title (Books functional regression) /Author (PakerSoft) >>'];\n  let pdf='%PDF-1.4\\n';const offs=[0];\n  for(let i=0;i<objs.length;i++){offs.push(Buffer.byteLength(pdf));pdf+=(i+1)+' 0 obj\\n'+objs[i]+'\\nendobj\\n';}\n  const xref=Buffer.byteLength(pdf);pdf+='xref\\n0 '+offs.length+'\\n0000000000 65535 f \\n'+offs.slice(1).map(x=>String(x).padStart(10,'0')+' 00000 n \\n').join('')+'trailer\\n<< /Size '+offs.length+' /Root 1 0 R /Info 8 0 R >>\\nstartxref\\n'+xref+'\\n%%EOF\\n';\n  return Array.from(Buffer.from(pdf));\n}\n(async()=>{\n  let t;for(let i=0;i<45;i++){try{const list=await (await fetch('http://127.0.0.1:9222/json/list',{signal:AbortSignal.timeout(1000)})).json();t=list.find(x=>x.type==='page' && String(x.url).startsWith('file:') && String(x.webSocketDebuggerUrl).startsWith('ws://127.0.0.1:9222/'));if(t)break;}catch{}await wait(1000);}\n  if(!t)throw Error('Local app renderer unavailable');\n  const ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise((ok,no)=>{ws.addEventListener('open',ok,{once:true});ws.addEventListener('error',no,{once:true})});\n  const evaluate=(expression)=>new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(Error('Renderer check timed out')),65000);const listener=e=>{const m=JSON.parse(e.data);if(m.id!==1)return;clearTimeout(timeout);ws.removeEventListener('message',listener); if(m.error||m.result.exceptionDetails)reject(Error('Renderer exception: '+JSON.stringify(m.result?.exceptionDetails||m.error)));else resolve(m.result.result.value);};ws.addEventListener('message',listener);ws.send(JSON.stringify({id:1,method:'Runtime.evaluate',params:{expression,awaitPromise:true,returnByValue:true}}));});\n  try {\n    await wait(1500);\n    const bytes=JSON.stringify(makePDF());\n    const renderCheck=async function(pdf){\n      const c=document.querySelector('meta[http-equiv=\"Content-Security-Policy\"]')?.content||'';\n      if(!c.includes(\"script-src 'self' 'wasm-unsafe-eval'\")||c.includes(\"'unsafe-eval'\")||!c.includes(\"object-src 'none'\"))throw Error(\"CSP mismatch\");\n      const b=await PakerMedia.openPdf(new Uint8Array(pdf));\n      try{\n        if(b.pages.length!==2||b.title!==\"Books functional regression\"||b.author!==\"PakerSoft\")throw Error(\"PDF metadata/page count wrong\");\n        const results=[];\n        for(let i=0;i<2;i++){\n          const r=await b.image(i,600);\n          if(r.mime!==\"image/jpeg\"||r.bytes.size<1000)throw Error(\"Invalid rendered JPEG\");\n          const im=await createImageBitmap(r.bytes);\n          if(im.width!==600||im.height!==400)throw Error(\"Wrong image dimensions\");\n          const canvas=document.createElement(\"canvas\");canvas.width=im.width;canvas.height=im.height;const ctx=canvas.getContext(\"2d\");ctx.drawImage(im,0,0);\n          const data=ctx.getImageData(0,0,im.width,im.height).data;let dark=0;\n          for(let j=0;j<data.length;j+=4)if(data[j]<180&&data[j+1]<180&&data[j+2]<180)dark++;\n          im.close();if(dark<50)throw Error(\"Rendered page appears blank\");\n          results.push({page:i+1,bytes:r.bytes.size,darkPixels:dark});\n        }\n        return {pages:results,title:b.title,rendererCSP:true};\n      }finally{await b.close()}\n    };\n    const expression='('+renderCheck.toString()+')('+bytes+')';\n    const result=await evaluate(expression);console.log('PASS_REAL_PDF_RENDER '+JSON.stringify(result));\n  }finally{ws.close()}\n})().catch(e=>{console.error(e.message);process.exit(1)});\n'@ | Set-Content -Encoding utf8 -LiteralPath $test\n  $proc=$null\n  try {\n    $proc=Start-Process -FilePath $exe -ArgumentList @('--remote-debugging-address=127.0.0.1','--remote-debugging-port=9222') -PassThru\n    node $test\n    if($LASTEXITCODE -ne 0){throw 'Real PDF rendering test failed'}\n  } finally {if($proc -and !$proc.HasExited){& taskkill.exe /PID $proc.Id /T /F | Out-Null}}\n  Remove-AppxPackage -Package $pkg.PackageFullName\n  if (Get-AppxPackage -Name $env:IDENTITY) { throw 'Package still registered after removal' }\n  $pkg = $null\n  Write-Output \"REMOVAL_VERIFIED $env:IDENTITY\"\n} finally {\n  if ($pkg) { Remove-AppxPackage -Package $pkg.PackageFullName -ErrorAction SilentlyContinue }\n  if ($cert) {\n    if ($added) { Remove-Item \"Cert:\\LocalMachine\\TrustedPeople\\$($cert.Thumbprint)\" -Force -ErrorAction SilentlyContinue }\n    Remove-Item \"Cert:\\CurrentUser\\My\\$($cert.Thumbprint)\" -Force -ErrorAction SilentlyContinue\n  }\n  Remove-Item $testPackage -Force -ErrorAction SilentlyContinue\n}\nif ((Get-FileHash $original -Algorithm SHA256).Hash.ToLowerInvariant() -ne $env:SHA256) { throw 'Original package changed' }\nWrite-Output \"ORIGINAL_UNCHANGED $env:SHA256\"\n\n"
+        }
+      ]
+    }
+  }
+}
