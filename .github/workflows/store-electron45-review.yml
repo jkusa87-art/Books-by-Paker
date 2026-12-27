@@ -1,0 +1,67 @@
+{
+  "name": "Books Store Electron 45 review (no publication)",
+  "on": {
+    "push": {
+      "branches": [
+        "store-review-electron45-20261226"
+      ],
+      "paths": [
+        ".github/workflows/store-electron45-review.yml"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "store-electron45-review-books",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "review": {
+      "if": "github.repository == 'jkusa87-art/Books-by-Paker' && github.ref == 'refs/heads/store-review-electron45-20261226'",
+      "runs-on": "windows-latest",
+      "timeout-minutes": 30,
+      "steps": [
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "persist-credentials": false
+          }
+        },
+        {
+          "uses": "actions/setup-node@v4",
+          "with": {
+            "node-version": 22
+          }
+        },
+        {
+          "name": "Existing functional and security regressions",
+          "shell": "pwsh",
+          "run": "node tests/test.js\nif($LASTEXITCODE -ne 0){throw 'Regression failed'}"
+        },
+        {
+          "name": "Build Electron 45.8.2 review only",
+          "shell": "pwsh",
+          "working-directory": "desktop",
+          "env": {
+            "CSC_IDENTITY_AUTO_DISCOVERY": "false",
+            "GOOGLE_CLIENT_ID": "",
+            "GOOGLE_CLIENT_SECRET": ""
+          },
+          "run": "$ErrorActionPreference='Stop'\nnpm install --no-audit --no-fund\nif($LASTEXITCODE -ne 0){throw 'Install failed'}\nif((node -p \"require('electron/package.json').version\") -ne '45.8.2'){throw 'Unexpected Electron'}\nnpm run dist:win -- --publish never\nif($LASTEXITCODE -ne 0){throw 'Build failed'}"
+        },
+        {
+          "name": "Pack and inspect licence files and unsigned candidate",
+          "shell": "pwsh",
+          "run": "$ErrorActionPreference='Stop'\n$v = node -p \"require('./desktop/package.json').version\"\nif($LASTEXITCODE -ne 0 -or $v -notmatch '^\\d+\\.\\d+\\.\\d+$'){throw 'Invalid version'}\n$layout='desktop/dist/win-unpacked'\nforeach($f in @('LICENSE.txt','NOTICE.md','THIRD-PARTY-NOTICES.txt')) {\n if(Test-Path -LiteralPath $f){ $target=Join-Path $layout ('PakerSoft-'+$f); if(Test-Path $target){throw 'Unexpected file collision'}; Copy-Item -LiteralPath $f -Destination $target }\n}\nif(-not(Test-Path (Join-Path $layout 'PakerSoft-LICENSE.txt'))){throw 'App licence missing'}\nif(-not(Test-Path (Join-Path $layout 'LICENSE.electron.txt')) -or -not(Test-Path (Join-Path $layout 'LICENSES.chromium.html'))){throw 'Electron or Chromium licence missing'}\n@('Review candidate; not cleared for distribution.',\"Corresponding source: https://github.com/jkusa87-art/Books-by-Paker/tree/$env:GITHUB_SHA\",\"Source archive: https://github.com/jkusa87-art/Books-by-Paker/archive/$env:GITHUB_SHA.zip\")|Set-Content -Encoding UTF8 (Join-Path $layout 'CORRESPONDING-SOURCE.txt')\n./desktop/msix/build.ps1 -Version $v\nforeach($f in @('PakerSoft-LICENSE.txt','PakerSoft-NOTICE.md','LICENSE.electron.txt','LICENSES.chromium.html','CORRESPONDING-SOURCE.txt')){if(-not(Test-Path (Join-Path 'msix-unpacked' $f))){throw \"Missing in MSIX: $f\"}}\n$p=\"Books-$v-Store-candidate.msix\"\nWrite-Host ('Unsigned review MSIX SHA256: '+(Get-FileHash $p -Algorithm SHA256).Hash)\nWrite-Host 'Licence files included; complete third-party, security and distribution reviews remain mandatory.'"
+        },
+        {
+          "name": "Install and activate in disposable Windows VM",
+          "shell": "powershell",
+          "run": "$ErrorActionPreference='Stop'\n$v = node -p \"require('./desktop/package.json').version\"\n$original=Join-Path $PWD \"Books-$v-Store-candidate.msix\"\n$hash=(Get-FileHash $original -Algorithm SHA256).Hash\n$root=Join-Path $env:RUNNER_TEMP 'store-install-review'; New-Item -ItemType Directory -Force $root|Out-Null\n$copy=Join-Path $root 'temporary-test.msix'; Copy-Item $original $copy\n[xml]$m=Get-Content 'msix-unpacked/AppxManifest.xml' -Raw\n$name='JacekKusa.BooksbyPaker';$exeName='Books by Paker.exe';$appId='Books'\nif($m.Package.Identity.Name -cne $name -or $m.Package.Identity.Publisher -cne 'CN=40E89852-A1EC-4C78-9613-D5CF88CF9602' -or $m.Package.Identity.Version -cne \"$v.0\" -or $m.Package.Identity.ProcessorArchitecture -cne 'x64' -or @($m.Package.Resources.Resource).Count -ne 14){throw 'Unexpected package identity'}\n$sign=Get-ChildItem 'C:\\Program Files (x86)\\Windows Kits\\10\\bin\\*\\x64\\signtool.exe'|Sort-Object FullName|Select-Object -Last 1\nif(-not $sign){throw 'SignTool missing'}\n$cert=$null;$package=$null;$exe=$null\ntry{\n if(Get-AppxPackage -Name $name){throw 'Unexpected existing package in test VM'}\n $cert=New-SelfSignedCertificate -Type CodeSigningCert -Subject $m.Package.Identity.Publisher -CertStoreLocation 'Cert:\\CurrentUser\\My' -KeyAlgorithm RSA -KeyLength 2048 -HashAlgorithm SHA256 -NotAfter (Get-Date).AddDays(1)\n $cer=Join-Path $root 'temporary-test.cer'; Export-Certificate -Cert $cert -FilePath $cer|Out-Null; Import-Certificate -FilePath $cer -CertStoreLocation 'Cert:\\LocalMachine\\TrustedPeople'|Out-Null\n & $sign.FullName sign /fd SHA256 /sha1 $cert.Thumbprint $copy\n if($LASTEXITCODE -ne 0){throw 'Test copy signing failed'}\n & $sign.FullName verify /pa $copy\n if($LASTEXITCODE -ne 0){throw 'Test copy signature verification failed'}\n Add-AppxPackage -Path $copy -ErrorAction Stop\n $package=Get-AppxPackage -Name $name\n if(-not $package -or [string]$package.Version -ne \"$v.0\" -or $package.Status -ne 'Ok'){throw 'Install registration mismatch'}\n $registered=Get-AppxPackageManifest -Package $package\n if($registered.Package.Identity.Name -cne $name -or $registered.Package.Applications.Application.Id -cne $appId){throw 'Application registration mismatch'}\n $exe=Join-Path $package.InstallLocation $exeName\n foreach($rel in @($exeName,'resources/app.asar','PakerSoft-LICENSE.txt','CORRESPONDING-SOURCE.txt')){if((Get-FileHash (Join-Path 'msix-unpacked' $rel) -Algorithm SHA256).Hash -ne (Get-FileHash (Join-Path $package.InstallLocation $rel) -Algorithm SHA256).Hash){throw 'Installed payload mismatch'}}\n Add-Type @'\nusing System; using System.Runtime.InteropServices;\n[ComImport, Guid(\"2e941141-7f97-4756-ba1d-9decde894a3d\"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IActivation { uint ActivateApplication([MarshalAs(UnmanagedType.LPWStr)] string app, [MarshalAs(UnmanagedType.LPWStr)] string args, uint options, out uint pid); }\n[ComImport, Guid(\"45BA127D-10A8-46EA-8AB7-56EA9078943C\")] class ActivationManager {}\npublic static class StoreActivate { public static uint Launch(string id) { var a=(IActivation)new ActivationManager(); uint pid; uint hr=a.ActivateApplication(id,null,0,out pid); if(hr!=0) Marshal.ThrowExceptionForHR((int)hr); return pid; } }\n'@\n $activated=[StoreActivate]::Launch($package.PackageFamilyName+'!'+$appId)\n if($activated -eq 0){throw 'Activation failed'}\n $found=$null\n for($n=0;$n -lt 60;$n++){\n   $found=Get-Process -Name ([IO.Path]::GetFileNameWithoutExtension($exeName)) -ErrorAction SilentlyContinue|Where-Object {$_.Path -eq $exe -and $_.MainWindowHandle -ne [IntPtr]::Zero}|Select-Object -First 1\n   if($found){break}; Start-Sleep -Seconds 1\n }\n if(-not $found){throw 'No visible main window from installed app'}\n Start-Sleep -Seconds 3; $found.Refresh(); if($found.HasExited){throw 'App exited unexpectedly'}\n Write-Host 'PASS: signed disposable test copy, Add-AppxPackage, identity, installed payload, registered activation and main window.'\n}finally{\n if($exe){Get-Process -Name ([IO.Path]::GetFileNameWithoutExtension($exeName)) -ErrorAction SilentlyContinue|Where-Object {$_.Path -eq $exe}|Stop-Process -Force -ErrorAction SilentlyContinue}\n if($package){Remove-AppxPackage -Package $package.PackageFullName -ErrorAction Stop}\n if($cert){Remove-Item -LiteralPath ('Cert:\\LocalMachine\\TrustedPeople\\'+$cert.Thumbprint) -ErrorAction SilentlyContinue;Remove-Item -LiteralPath ('Cert:\\CurrentUser\\My\\'+$cert.Thumbprint) -ErrorAction SilentlyContinue}\n if((Get-FileHash $original -Algorithm SHA256).Hash -ne $hash){throw 'Original package changed'}\n}"
+        }
+      ]
+    }
+  }
+}
