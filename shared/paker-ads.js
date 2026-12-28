@@ -8,6 +8,8 @@
   'use strict';
   var SRC = 'https://pakersoft.com/banners.json';
   var opt = (document.currentScript && document.currentScript.dataset) || {};
+  /* The Store-only distribution keeps publisher/support branding, not rotating cross-product ads. */
+  var neutralStoreFooter = opt.storeNoPromotions !== undefined;
   var SITE = 'https://pakersoft.com/';
   var KEY = 'paker-banners';
   var me = (document.currentScript && document.currentScript.dataset.app) || '';
@@ -149,8 +151,14 @@
     bar.style.color = getComputedStyle(document.body).color || '#1d1d1f';
   }
 
-  var current = store.get(KEY);
+  var current = neutralStoreFooter ? null : store.get(KEY);
   function render() {
+    if (neutralStoreFooter) {
+      if (!document.documentElement.classList.contains('paker-ad-on')) document.documentElement.classList.add('paker-ad-on');
+      bar.hidden = false; bar.style.display = ''; bar.textContent = 'PakerSoft.com';
+      bar.href = SITE + '?app=' + encodeURIComponent(me);
+      paint(); return;
+    }
     var list = items(current), it = list[turn % list.length];
     bar.textContent = '';
     if (document.documentElement.classList.contains('paker-ad-on') !== !!it) document.documentElement.classList.toggle('paker-ad-on', !!it);
@@ -271,7 +279,7 @@
     var dark = window.matchMedia('(prefers-color-scheme: dark)');
     if (dark.addEventListener) dark.addEventListener('change', update);
   }
-  if (opt.offline === undefined) fetch(SRC, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+  if (!neutralStoreFooter && opt.offline === undefined) fetch(SRC, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
     if (d) { current = d; store.set(KEY, d); update(); }
   }).catch(function () {});
 })();
