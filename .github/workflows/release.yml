@@ -78,6 +78,52 @@ jobs:
           Copy-Item Books-Windows.exe "Books-Setup-$env:VERSION.exe"
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: "Books-*.exe", if-no-files-found: error }
+  # Osobne wydanie 32-bitowe dla starszych Windows (7, 8.1 i nowsze). Wersja testowa: maszyny z Windows 7 tu nie ma.
+  windows7:
+    needs: version
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Program 32-bitowy (Electron 22)
+        working-directory: desktop
+        run: |
+          npm install
+          node sync.js
+          npx electron-builder --win dir --ia32 -c win7.cjs --publish never
+      - name: Pliki 32-bitowe, zgodne z Windows 7
+        run: node tests/win7-pliki.cjs desktop/dist-win7/win-ia32-unpacked
+      - name: Start na 32-bitowym Electronie 22
+        shell: pwsh
+        env:
+          npm_config_arch: ia32
+        run: |
+          New-Item -ItemType Directory -Force e22 | Out-Null
+          Push-Location e22; npm init -y | Out-Null; npm install --no-audit --no-fund electron@22.3.27; Pop-Location
+          & (Resolve-Path e22/node_modules/electron/dist/electron.exe) tests/win7-start.cjs desktop/main.js | Out-String -Stream
+          if ($LASTEXITCODE -ne 0) { throw 'start' }
+          & (Resolve-Path e22/node_modules/electron/dist/electron.exe) tests/win7-starsze.cjs desktop/starsze.js | Out-String -Stream
+          if ($LASTEXITCODE -ne 0) { throw 'starsze' }
+      - name: Instalator (NSIS)
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "C:\Program Files (x86)\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
+          $v = node -p "require('./desktop/package.json').version"
+          node desktop/installer/generate-uninstall.js desktop/dist-win7/win-ia32-unpacked
+          if ($LASTEXITCODE -ne 0) { throw 'manifest failed' }
+          Push-Location desktop\installer
+          & "C:\Program Files (x86)\NSIS\makensis.exe" /DVERSION=$v /DLEGACY /DSRCDIR=..\dist-win7\win-ia32-unpacked books.nsi
+          if ($LASTEXITCODE -ne 0) { throw 'makensis failed' }
+          Pop-Location
+          Copy-Item desktop\installer\Books-Windows7.exe .
+      - name: Instalacja na wydaniu 64-bitowym, uruchomienie i odinstalowanie
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./tests/win7-instalacja.ps1 -Setup Books-Windows7.exe -Regular Books-Windows.exe -Key PakerBooks -Exe 'Books by Paker.exe' -Folder 'Books by Paker' -Version (node -p "require('./desktop/package.json').version")
+      - uses: actions/upload-artifact@v4
+        with: { name: windows7, path: Books-Windows7.exe, if-no-files-found: error }
   android:
     needs: version
     runs-on: ubuntu-latest
@@ -173,7 +219,7 @@ jobs:
           if (-not $k) { throw 'program nie jest zainstalowany' }; Write-Host $k.DisplayName $k.DisplayVersion
           $p = Start-Process .\Books-Online.exe -PassThru; Start-Sleep 3; $p.Refresh(); if (-not $p.HasExited) { Write-Host "okno: $($p.MainWindowTitle)"; $p | Stop-Process -Force } else { throw 'okno się nie pokazało' }
   publish:
-    needs: [version, desktop-linux, desktop-windows, android, online-test]
+    needs: [version, desktop-linux, desktop-windows, android, online-test, windows7]
     if: needs.version.outputs.release == 'true' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
@@ -182,6 +228,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: windows, path: dist }
+      - uses: actions/download-artifact@v4
+        with: { name: windows7, path: dist }
       - uses: actions/download-artifact@v4
         with: { name: linux, path: dist }
       - uses: actions/download-artifact@v4
@@ -206,6 +254,6 @@ jobs:
           existing=$(git ls-remote origin "refs/tags/$tag^{}" | cut -f1)
           if [[ -z "$existing" ]]; then existing=$(git ls-remote origin "refs/tags/$tag" | cut -f1); fi
           [[ -z "$existing" || "$existing" == "$GITHUB_SHA" ]]
-          (cd dist && files=(Books-Windows.exe Books-Online.exe Books-Setup-"$VERSION".exe Books-Linux.AppImage) && { [[ ! -f Books-Android.apk ]] || files+=(Books-Android.apk); } && sha256sum "${files[@]}" > SHA256SUMS.txt)
+          (cd dist && files=(Books-Windows.exe Books-Windows7.exe Books-Online.exe Books-Setup-"$VERSION".exe Books-Linux.AppImage) && { [[ ! -f Books-Android.apk ]] || files+=(Books-Android.apk); } && sha256sum "${files[@]}" > SHA256SUMS.txt)
           gh release create "$tag" --target "$GITHUB_SHA" --draft --title "Books by Paker $tag" --notes-file RELEASE.md dist/*
           gh release edit "$tag" --draft=false --latest

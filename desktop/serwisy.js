@@ -46,11 +46,12 @@ module.exports = function createServices(deps) {
     });
     wc.on('did-create-window', (w) => guard(w.webContents));
   }
-  const report = () => { if (view) onState({ url: view.webContents.getURL(), title: view.webContents.getTitle(), back: view.webContents.navigationHistory.canGoBack(), loading: view.webContents.isLoading() }); };
+  const hist = (wc) => wc.navigationHistory || wc; // Electron 22 (wydanie dla starszych Windows) ma to wprost w wc i BrowserView zamiast WebContentsView
+  const report = () => { if (view) onState({ url: view.webContents.getURL(), title: view.webContents.getTitle(), back: hist(view.webContents).canGoBack(), loading: view.webContents.isLoading() }); };
   function open(url) {
     const u = web(url); if (!u) return false;
     if (!view) {
-      view = new WebContentsView({ webPreferences: { partition: 'persist:serwisy', sandbox: true, contextIsolation: true, nodeIntegration: false } });
+      view = new (WebContentsView || require('electron').BrowserView)({ webPreferences: { partition: 'persist:serwisy', sandbox: true, contextIsolation: true, nodeIntegration: false } });
       guard(view.webContents);
       for (const n of ['did-start-loading', 'did-stop-loading', 'did-navigate', 'did-navigate-in-page', 'page-title-updated']) view.webContents.on(n, report);
       view.webContents.on('did-fail-load', (e, code, desc, u2, main) => { if (main && code !== -3) onState({ failed: true, url: u2 }); });
@@ -60,14 +61,14 @@ module.exports = function createServices(deps) {
   function place(b) { // null = schowaj (inna zakładka albo otwarte okno ustawień)
     if (!view) return;
     const ok = b && ['x', 'y', 'width', 'height'].every((k) => isFinite(+b[k]) && +b[k] >= 0) && b.width > 50 && b.height > 50;
-    if (ok) { view.setBounds({ x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.width), height: Math.round(b.height) }); if (!shown) { win.contentView.addChildView(view); shown = true; } }
-    else if (shown) { win.contentView.removeChildView(view); shown = false; }
+    if (ok) { const at = { x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.width), height: Math.round(b.height) }; view.setBounds(at); if (!shown) { if (WebContentsView) win.contentView.addChildView(view); else { win.addBrowserView(view); view.setBounds(at); } shown = true; } }
+    else if (shown) { if (WebContentsView) win.contentView.removeChildView(view); else win.removeBrowserView(view); shown = false; }
   }
   function nav(a) {
     if (!view) return false; const wc = view.webContents;
-    if (a === 'back') { if (wc.navigationHistory.canGoBack()) wc.navigationHistory.goBack(); }
+    if (a === 'back') { if (hist(wc).canGoBack()) hist(wc).goBack(); }
     else if (a === 'reload') wc.reload();
-    else if (a === 'close') { place(null); wc.close(); view = null; }
+    else if (a === 'close') { place(null); if (wc.close) wc.close(); else wc.destroy(); view = null; }
     else if (a === 'browser') { const u = web(wc.getURL()); if (u) shell.openExternal(u).catch(() => {}); }
     return true;
   }

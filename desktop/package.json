@@ -1,6 +1,6 @@
 {
   "name": "books-by-paker",
-  "version": "0.2.15",
+  "version": "0.2.16",
   "description": "Books by Paker — opens every e-book",
   "main": "main.js",
   "author": "PakerSoft (https://pakersoft.com)",
@@ -19,7 +19,7 @@
     "appId": "io.github.jkusa87art.books",
     "productName": "Books by Paker",
     "files": [
-      "main.js",
+      "main.js", "starsze.js",
       "menu-pol.js",
       "paker-folder.js", "preload.js",
       "folder.js",

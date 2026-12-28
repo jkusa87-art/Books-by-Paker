@@ -25,6 +25,7 @@ Always the latest version. Free, no account needed.
 | System | File |
 |---|---|
 | **Windows 10 and 11** | [`Books-Online.exe`](https://github.com/jkusa87-art/Books-by-Paker/releases/latest/download/Books-Online.exe) |
+| **Windows 7, 8.1 and 32-bit computers** (test version) | [`Books-Windows7.exe`](https://github.com/jkusa87-art/Books-by-Paker/releases/latest/download/Books-Windows7.exe) – not checked on a real Windows 7 |
 | **Windows 10 and 11** | [`Books-Windows.exe`](https://github.com/jkusa87-art/Books-by-Paker/releases/latest/download/Books-Windows.exe) |
 | **Android** | [`Books-Android.apk`](https://github.com/jkusa87-art/Books-by-Paker/releases/latest/download/Books-Android.apk) |
 | **Linux** | [`Books-Linux.AppImage`](https://github.com/jkusa87-art/Books-by-Paker/releases/latest/download/Books-Linux.AppImage) |

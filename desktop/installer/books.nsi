@@ -4,15 +4,20 @@ ManifestDPIAware true
 !define APPNAME "Books by Paker"
 !define EXE "Books by Paker.exe"
 !ifndef VERSION
-  !define VERSION "0.2.15"
+  !define VERSION "0.2.16"
 !endif
 !ifndef SRCDIR
   !define SRCDIR "dist\win-unpacked"
 !endif
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\PakerBooks"
 
+!ifdef LEGACY ; 32 bity, Windows 7 i nowsze
+OutFile "Books-Windows7.exe"
+InstallDir "$PROGRAMFILES32\Books by Paker"
+!else
 OutFile "Books-Setup-${VERSION}.exe"
 InstallDir "$PROGRAMFILES64\Books by Paker"
+!endif
 InstallDirRegKey HKLM "${UNINSTKEY}" "InstallLocation"
 RequestExecutionLevel admin
 SetCompressor /SOLID lzma
@@ -29,6 +34,9 @@ VIAddVersionKey "CompanyName" "Paker"
 !include "x64.nsh"
 !include "FileFunc.nsh"
 !include "LogicLib.nsh"
+!ifdef LEGACY
+  !include "WinVer.nsh"
+!endif
 !include "nsDialogs.nsh"
 !include "skroty.nsh"
 
@@ -45,7 +53,11 @@ VIAddVersionKey "CompanyName" "Paker"
 !define MUI_LANGDLL_REGISTRY_VALUENAME "InstallerLanguage"
 
 !define MUI_WELCOMEPAGE_TITLE "$(T_WELCOME)"
-!define MUI_WELCOMEPAGE_TEXT "$(T_WELCOME_TEXT)"
+!ifdef LEGACY
+  !define MUI_WELCOMEPAGE_TEXT "$(T_WELCOME_TEXT)$\r$\n$\r$\n$(T_WIN7)"
+!else
+  !define MUI_WELCOMEPAGE_TEXT "$(T_WELCOME_TEXT)"
+!endif
 
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW WelcomeAnimShow
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE WelcomeAnimLeave
@@ -127,6 +139,9 @@ FunctionEnd
 !insertmacro MUI_LANGUAGE "Turkish"
 !insertmacro MUI_LANGUAGE "SimpChinese"
 !include "langpage.nsh"
+!ifdef LEGACY
+  !include "win7.nsh"
+!endif
 !insertmacro MUI_RESERVEFILE_LANGDLL
 
 LangString APPTITLE ${LANG_POLISH} "Książki by Paker"
@@ -268,6 +283,9 @@ Section "Program" SecMain
   ${If} $0 != "Books by Paker"
     StrCpy $INSTDIR "$INSTDIR\Books by Paker"
   ${EndIf}
+!ifdef LEGACY
+  !insertmacro PakerInnaKopia "${UNINSTKEY}"
+!endif
   SetOutPath "$INSTDIR"
   ; stary interfejs usuwany, by nie zostały nieużywane pliki po aktualizacji
   Delete "$INSTDIR\Uninstall Books by Paker.exe"
@@ -319,16 +337,28 @@ FunctionEnd
 
 Function .onInit
   Call LangParse
+!ifdef LEGACY
+  ${IfNot} ${AtLeastWin7}
+    MessageBox MB_ICONSTOP "$(M_WIN7)"
+    Abort
+  ${EndIf}
+  ${If} ${RunningX64} ; ten sam wpis co wydanie 64-bitowe, żeby widział go Menedżer
+    SetRegView 64
+  ${EndIf}
+!else
   ${IfNot} ${RunningX64}
     MessageBox MB_ICONSTOP "$(M_X64)"
     Abort
   ${EndIf}
   SetRegView 64
+!endif
 FunctionEnd
 
 Function un.onInit
   !insertmacro MUI_UNGETLANGUAGE
-  SetRegView 64
+  ${If} ${RunningX64}
+    SetRegView 64
+  ${EndIf}
 FunctionEnd
 
 Section "Uninstall"
@@ -352,6 +382,7 @@ Section "Uninstall"
   Delete "$SMPROGRAMS\图书 by Paker.lnk"
   Delete "$SMPROGRAMS\Books by Paker.lnk"
   !include "uninstall-files.nsh"
+  Delete "$INSTDIR\license.txt"
   Delete "$INSTDIR\Odinstaluj.exe"
   RMDir "$INSTDIR"
   DeleteRegKey HKLM "${UNINSTKEY}"
