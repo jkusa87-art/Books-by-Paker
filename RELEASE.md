@@ -1,5 +1,5 @@
-## books 0.2.13
+## books 0.2.14
 
-Nowy przycisk „Jak to działa”: krótkie instrukcje na ekranach programu, do przeczytania albo obejrzenia (czytanie, spis treści i zakładki, audiobooki, skąd wziąć książki, kilka komputerów).
+Gdy pojawi się nowa wersja, program zapyta: „Aktualizuj” albo „Pomiń”. Pominięta wersja już nie wraca, a o następnej program zapyta znowu.
 
-New “How it works” button: short guides on the app’s own screens, to read or watch (reading, contents and bookmarks, audiobooks, where to get books, several computers).
+When a new version is out, the program asks: “Update” or “Skip”. A skipped version does not come back, and the program asks again about the next one.
