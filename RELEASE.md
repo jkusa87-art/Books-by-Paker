@@ -1,5 +1,5 @@
-## books 0.2.18
+## books 0.2.19
 
-Okno ustawień i dolny pasek mają teraz te same kolory co reszta programu, strona PakerSoft.com i Menedżer Paker, w jasnym i ciemnym wyglądzie. Napisy są czytelniejsze.
+Zakładki można teraz zmieniać palcem: przesuń ekran w lewo, żeby otworzyć następną, albo w prawo, żeby wrócić do poprzedniej.
 
-The settings window and the bottom bar now use the same colours as the rest of the program, PakerSoft.com and Paker Manager, in both the light and dark look. Text is easier to read.
+You can now switch tabs with a finger: swipe left to open the next one, or right to go back to the previous one.
