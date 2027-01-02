@@ -4,7 +4,7 @@ ManifestDPIAware true
 !define APPNAME "Books by Paker"
 !define EXE "Books by Paker.exe"
 !ifndef VERSION
-  !define VERSION "0.2.19"
+  !define VERSION "0.2.20"
 !endif
 !ifndef SRCDIR
   !define SRCDIR "dist\win-unpacked"

@@ -1,5 +1,7 @@
-## books 0.2.19
+## books 0.2.20
 
-Zakładki można teraz zmieniać palcem: przesuń ekran w lewo, żeby otworzyć następną, albo w prawo, żeby wrócić do poprzedniej.
+- **Nowe, mniejsze menu ustawień:** koło zębate w prawym górnym rogu otwiera krótką listę, taką samą we wszystkich programach Paker. Jednym przyciskiem zmienisz wygląd: automatyczny, jasny albo ciemny. Język jest domyślnie taki jak w systemie, a lista rozwija się po kliknięciu. W tym samym miejscu są ustawienia programu i instrukcja „Jak to działa”.
 
-You can now switch tabs with a finger: swipe left to open the next one, or right to go back to the previous one.
+---
+
+- **New, smaller settings menu:** the gear in the top right corner opens a short list, the same in every Paker program. One button changes the look: automatic, light or dark. The language follows your system by default, and the list opens when you click it. The program's own settings and the “How it works” guide are in the same place.
